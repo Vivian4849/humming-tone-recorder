@@ -1,0 +1,231 @@
+/**
+ * 汉语哼鸣语音练习采集系统 — Google Apps Script 后端
+ * ============================================================
+ * 部署步骤（只需做一次）：
+ * 1. 打开 https://script.google.com ，新建项目，把本文件内容全部粘贴进去。
+ * 2. 点"部署"→"新建部署"→ 类型选"Web 应用"：
+ *      执行身份：我（me）
+ *      有权访问者：任何人（Anyone）
+ *    部署后复制 Web 应用网址（形如 https://script.google.com/macros/s/xxxx/exec）。
+ * 3. 把网址填到 teacher.html（教师端）里，点"测试连接"，再点"初始化表格"。
+ * 4. 首次运行时 Google 会要求授权，用自己的账号同意即可。
+ *
+ * 数据存到哪里：
+ *   - 脚本会自动新建一个 Google 表格"汉语哼鸣采集数据"，含 3 个工作表：
+ *     会话 / 行为日志 / 设置。
+ *   - 在云端硬盘新建总文件夹"汉语哼鸣录音"，每位学生一个子文件夹（按姓名）。
+ *
+ * 注意：本脚本以"我"的身份执行，学生不需要谷歌账号。
+ */
+
+var PROP_SHEET = 'HUMMING_SHEET_ID';
+var PROP_FOLDER = 'HUMMING_FOLDER_ID';
+
+var HEAD_SESSION = ['会话ID', '姓名', '日期', '组别', '套号', '登录时间', '第一步', '第二步', '第三步', '第四步', '第五步', '打卡时间', '结束时间', '总时长毫秒', '离开次数', '离开总毫秒'];
+var HEAD_LOG = ['时间戳', '会话ID', '姓名', '日期', '组别', '套号', '事件', '步骤', '词语', '循环', '次数', '说明', '页面可见', '已用毫秒'];
+
+function doGet(e) {
+  var p = e && e.parameter ? e.parameter : {};
+  var action = p.action || '';
+  var cb = /^[A-Za-z0-9_]+$/.test(p.callback || '') ? p.callback : 'callback';
+  var data;
+  try {
+    if (action === 'ping') {
+      data = { ok: true, msg: 'connected', time: new Date().toISOString() };
+    } else if (action === 'getConfig') {
+      data = { ok: true, config: readConfig() };
+    } else {
+      data = { ok: false, msg: 'unknown action' };
+    }
+  } catch (err) {
+    data = { ok: false, msg: String(err && err.message || err) };
+  }
+  return ContentService.createTextOutput(cb + '(' + JSON.stringify(data) + ')')
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+
+function doPost(e) {
+  var payload = {};
+  try { payload = JSON.parse(e && e.postData ? e.postData.contents : '{}'); } catch (err) { payload = {}; }
+  var action = payload.action || '';
+  try {
+    if (action === 'init') initSheets();
+    else if (action === 'log') appendLog(payload.record || {});
+    else if (action === 'session') upsertSession(payload.row || {});
+    else if (action === 'upload') saveAudio(payload);
+    else if (action === 'saveConfig') {
+      if (checkPass(payload.pass)) writeConfig(payload.config || {});
+      else appendLog({ ts: new Date().toISOString(), event: 'save_rejected', detail: 'wrong passcode' });
+    }
+  } catch (err) {
+    try { appendLog({ ts: new Date().toISOString(), event: 'server_error', detail: action + ': ' + (err && err.message || err) }); } catch (ignore) {}
+  }
+  return ContentService.createTextOutput('ok');
+}
+
+/* ---------- 教师口令 ---------- */
+// 默认口令 humming2026；可在 项目设置 → 脚本属性 里新增 TEACHER_PASS 改成自己的。
+function checkPass(pass) {
+  var props = PropertiesService.getScriptProperties();
+  var expect = props.getProperty('TEACHER_PASS');
+  if (!expect) {
+    expect = 'humming2026';
+    props.setProperty('TEACHER_PASS', expect);
+  }
+  return String(pass || '') === String(expect);
+}
+
+/* ---------- 表格基础 ---------- */
+function getSheet() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty(PROP_SHEET);
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (e) { props.deleteProperty(PROP_SHEET); }
+  }
+  var ss = SpreadsheetApp.create('汉语哼鸣采集数据');
+  props.setProperty(PROP_SHEET, ss.getId());
+  return ss;
+}
+
+// 取工作表；缺少的列自动补到表头末尾（兼容旧版表格）
+function getSub(name, headers) {
+  var ss = getSheet();
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    return sh;
+  }
+  var lastCol = Math.max(sh.getLastColumn(), 1);
+  var current = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (v) { return String(v); });
+  var missing = [];
+  for (var i = 0; i < headers.length; i++) {
+    if (current.indexOf(headers[i]) === -1) missing.push(headers[i]);
+  }
+  if (missing.length) {
+    sh.getRange(1, current.length + 1, 1, missing.length).setValues([missing]).setFontWeight('bold');
+  }
+  return sh;
+}
+
+// 按表头名写一行，列顺序变化也不会错位
+function appendByHeader(sh, obj) {
+  var lastCol = Math.max(sh.getLastColumn(), 1);
+  var head = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (v) { return String(v).trim(); });
+  var row = head.map(function (h) { return obj[h] !== undefined ? obj[h] : ''; });
+  sh.appendRow(row);
+}
+
+function initSheets() {
+  getSub('会话', HEAD_SESSION);
+  getSub('行为日志', HEAD_LOG);
+  getSub('设置', ['键', '值']);
+  ensureFolder();
+}
+
+/* ---------- 日志 ---------- */
+function appendLog(r) {
+  var sh = getSub('行为日志', HEAD_LOG);
+  appendByHeader(sh, {
+    '时间戳': r.ts || new Date().toISOString(),
+    '会话ID': r.session || '',
+    '姓名': r.name || '',
+    '日期': r.date || '',
+    '组别': r.group || '',
+    '套号': r.set || '',
+    '事件': r.event || '',
+    '步骤': r.step || '',
+    '词语': r.word || '',
+    '循环': r.cycle || '',
+    '次数': r.attempt || '',
+    '说明': r.detail || '',
+    '页面可见': r.visible || '',
+    '已用毫秒': r.elapsedMs || 0
+  });
+}
+
+function upsertSession(r) {
+  if (!r.sessionId) return;
+  var sh = getSub('会话', HEAD_SESSION);
+  var lastCol = Math.max(sh.getLastColumn(), 1);
+  var data = sh.getDataRange().getValues();
+  var rowIdx = -1;
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === String(r.sessionId)) { rowIdx = i + 1; break; }
+  }
+  var head = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (v) { return String(v).trim(); });
+  var values = {
+    '会话ID': r.sessionId,
+    '姓名': r.name || '',
+    '日期': r.date || '',
+    '组别': r.group || '',
+    '套号': r.set || '',
+    '登录时间': r.loginTime || '',
+    '第一步': r.step1 || '',
+    '第二步': r.step2 || '',
+    '第三步': r.step3 || '',
+    '第四步': r.step4 || '',
+    '第五步': r.step5 || '',
+    '打卡时间': r.checkin || '',
+    '结束时间': r.endTime || '',
+    '总时长毫秒': r.totalMs || 0,
+    '离开次数': r.hiddenCount || 0,
+    '离开总毫秒': r.hiddenMs || 0
+  };
+  var row = head.map(function (h) { return values[h] !== undefined ? values[h] : ''; });
+  if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);
+  else sh.appendRow(row);
+}
+
+/* ---------- 设置 ---------- */
+function readConfig() {
+  var sh = getSub('设置', ['键', '值']);
+  var data = sh.getDataRange().getValues();
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === 'config') {
+      try { return JSON.parse(String(data[i][1])); } catch (e) { return {}; }
+    }
+  }
+  return {};
+}
+
+function writeConfig(cfg) {
+  var sh = getSub('设置', ['键', '值']);
+  var data = sh.getDataRange().getValues();
+  var rowIdx = -1;
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === 'config') { rowIdx = i + 1; break; }
+  }
+  var json = JSON.stringify(cfg);
+  if (rowIdx > 0) sh.getRange(rowIdx, 2).setValue(json);
+  else sh.appendRow(['config', json]);
+  if (json.length > 45000) {
+    appendLog({ ts: new Date().toISOString(), event: 'config_too_large', detail: String(json.length) });
+  }
+}
+
+/* ---------- 云端硬盘 ---------- */
+function ensureFolder() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty(PROP_FOLDER);
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) { props.deleteProperty(PROP_FOLDER); }
+  }
+  var folders = DriveApp.getFoldersByName('汉语哼鸣录音');
+  var root = folders.hasNext() ? folders.next() : DriveApp.createFolder('汉语哼鸣录音');
+  props.setProperty(PROP_FOLDER, root.getId());
+  return root;
+}
+
+function saveAudio(payload) {
+  var folderName = String(payload.folder || 'unknown').replace(/[\\/:*?"<>|]/g, '_');
+  var fileName = String(payload.name || 'audio.webm').replace(/[\\/:*?"<>|]/g, '_');
+  var root = ensureFolder();
+  var subs = root.getFoldersByName(folderName);
+  var studentFolder = subs.hasNext() ? subs.next() : root.createFolder(folderName);
+  var bytes = Utilities.base64Decode(String(payload.data || ''));
+  var blob = Utilities.newBlob(bytes, payload.mime || 'audio/webm', fileName);
+  studentFolder.createFile(blob);
+}

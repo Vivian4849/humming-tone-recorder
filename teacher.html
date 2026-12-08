@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教师端 · 汉语哼鸣练习 / Area docente</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">师</span>
+      <div>
+        <div class="brand-zh">教师端 · 汉语哼鸣练习</div>
+        <div class="brand-it">Area docente · Esercizio di umoramento</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div id="connBadge" class="conn-badge">未连接 / Non connesso</div>
+      <a class="linkbtn" href="index.html">学生页面 / Pagina studente</a>
+    </div>
+  </header>
+
+  <main class="teacher-main">
+    <div class="card">
+      <div class="bi-title">
+        <div class="zh">连接 Google 表格</div>
+        <div class="it">Collegamento al foglio Google</div>
+      </div>
+      <div class="field">
+        <label><span class="zh">Apps Script Web 应用网址</span><span class="it">URL dell'app Web di Apps Script</span></label>
+        <input id="tGasUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div class="row-btns">
+        <button id="btnTestConn" class="btn">测试连接 / Testa</button>
+        <button id="btnInitSheet" class="btn">初始化表格 / Inizializza</button>
+        <button id="btnLoadConfig" class="btn">读取云端设置 / Carica</button>
+      </div>
+      <div class="field" style="margin-top:14px">
+        <label><span class="zh">教师口令（保存设置时需要）</span><span class="it">Password docente (richiesta per salvare)</span></label>
+        <input id="tPass" type="password" value="humming2026" autocomplete="off">
+        <div class="tiny">默认 humming2026，可在 Apps Script 的"脚本属性"里改 TEACHER_PASS。</div>
+      </div>
+      <div id="tConnResult" class="tiny"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="words">词语表 / Parole</button>
+      <button class="tab" data-tab="sets">六套顺序 / Sei ordini</button>
+      <button class="tab" data-tab="settings">设置与链接 / Impostazioni e link</button>
+    </div>
+
+    <!-- 词语 -->
+    <section id="tab-words" class="tabpane active">
+      <div class="card">
+        <div class="bi-title"><div class="zh">词语表</div><div class="it">Elenco delle parole</div></div>
+        <div class="notice subtle">
+          <div class="zh">编号用来做顺序；词语和拼音会显示给学生；图片和示范音填网址。改完记得点最下方"保存到 Google 表格"。</div>
+          <div class="it">L'ID definisce l'ordine; parola e pinyin sono mostrati allo studente; inserisci gli URL di immagine e audio. Dopo le modifiche clicca "Salva sul foglio Google".</div>
+        </div>
+        <div class="table-wrap">
+          <table class="word-table">
+            <thead><tr><th>编号</th><th>词语</th><th>拼音</th><th>意大利语</th><th>图片网址</th><th>示范音网址</th></tr></thead>
+            <tbody id="wordRows"></tbody>
+          </table>
+        </div>
+        <div class="row-btns"><button id="btnAddWord" class="btn">追加一行 / Aggiungi riga</button></div>
+      </div>
+    </section>
+
+    <!-- 顺序 -->
+    <section id="tab-sets" class="tabpane">
+      <div class="card">
+        <div class="bi-title"><div class="zh">六套词语顺序</div><div class="it">Sei ordini delle parole</div></div>
+        <div class="notice subtle">
+          <div class="zh">每套填一行编号（用逗号或空格分隔），也可以直接粘贴词语名。必须包含全部词语、且不重复。顺序要和 toneviz 训练系统里一致。</div>
+          <div class="it">Per ogni set inserisci una sequenza di ID (separati da virgola o spazio) oppure incolla direttamente le parole. Devono esserci tutte le parole, senza ripetizioni. L'ordine deve corrispondere a quello del sistema toneviz.</div>
+        </div>
+        <div id="setEditors" class="set-editors"></div>
+        <div class="row-btns">
+          <button id="btnFillNatural" class="btn">用编号原顺序填充空套 / Riempi con ordine naturale</button>
+        </div>
+        <details class="adv">
+          <summary><span class="zh">批量导入：一行一套，共 6 行</span><span class="it">Importazione: una riga per set, 6 righe</span></summary>
+          <div class="tiny zh">从 toneviz 复制六套顺序，每行一套，编号或词语都行；点导入后会填进上面六个框。</div>
+          <div class="tiny it">Incolla i sei ordini da toneviz, uno per riga (ID o parole).</div>
+          <textarea id="bulkOrders" rows="6" placeholder="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16&#10;3,7,11,2,9,..."></textarea>
+          <div class="row-btns"><button id="btnBulkImport" class="btn">导入到六套 / Importa</button></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 设置与链接 -->
+    <section id="tab-settings" class="tabpane">
+      <div class="card">
+        <div class="bi-title"><div class="zh">基本设置</div><div class="it">Impostazioni di base</div></div>
+        <div class="field">
+          <label><span class="zh">接收录像的邮箱</span><span class="it">Email per ricevere il video</span></label>
+          <input id="tEmail" type="email" placeholder="teacher@example.com">
+        </div>
+        <div class="grid2">
+          <div class="field"><label><span class="zh">每词循环次数</span><span class="it">Cicli per parola</span></label><input id="tCycles" type="number" min="1" max="20" value="4"></div>
+          <div class="field"><label><span class="zh">示范音播放次数</span><span class="it">Riproduzioni del modello</span></label><input id="tDemoPlays" type="number" min="1" max="20" value="4"></div>
+        </div>
+        <details class="adv">
+          <summary><span class="zh">录音命名规则</span><span class="it">Regola di denominazione</span></summary>
+          <div class="tiny zh">可用变量：{编号} {姓名} {日期} {组别} {套号} {阶段} {词语} {词序} {循环} {次数} {时间}</div>
+          <div class="tiny it">Variabili: {id} {nome} {data} {gruppo} {set} {fase} {parola} {nparola} {ciclo} {tentativo} {ora}</div>
+          <input id="tRule" type="text">
+        </details>
+        <div class="row-btns">
+          <button id="btnSaveConfig" class="btn primary">保存到 Google 表格 / Salva</button>
+          <button id="btnExport" class="btn">导出备份 JSON / Esporta</button>
+        </div>
+        <div id="tSaveResult" class="tiny"></div>
+      </div>
+
+      <div class="card">
+        <div class="bi-title"><div class="zh">六个学生链接</div><div class="it">Sei link per gli studenti</div></div>
+        <div class="notice subtle">
+          <div class="zh">每套一个链接，学生打开后按该套顺序练习。链接里已经带好云端地址，学生不需要填写任何东西。</div>
+          <div class="it">Un link per set: lo studente apre il link e segue quell'ordine. L'indirizzo cloud è già incluso, lo studente non deve inserire nulla.</div>
+        </div>
+        <div class="row-btns"><button id="btnMakeLinks" class="btn primary">生成六个链接 / Genera i sei link</button></div>
+        <div id="linkList" class="link-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="config-core.js"></script>
+<script src="teacher.js"></script>
+</body>
+</html>
