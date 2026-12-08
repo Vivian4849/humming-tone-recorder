@@ -4,7 +4,7 @@
 
 const H = window.HumConfig;
 const GAS_KEY = 'humming_gas_url';
-const BUILD = 'v6';
+const BUILD = 'v7';
 
 const S = {
   gasUrl: '', config: null, setIndex: 0,
@@ -13,11 +13,11 @@ const S = {
   postWords: [],    /* 后测顺序 */
   name: '', group: '', date: '', sessionId: '',
   step: 0, wi: 0, cycle: 0, demoCount: 0,
-  inFamiliar: true,          /* true=本词还在「听 N 次」阶段；false=已进入听—哼—读循环 */
-  phase: 'listen', readTakes: 0,
+  inFamiliar: true,          /* true=本词还在「听 N 次」阶段；false=已进入循环 */
+  phase: 'listen', readTakes: 0, humDone: false,
   stream: null, videoRec: null, videoChunks: [], audioStream: null,
   humRec: null, humChunks: [], humBlob: null,
-  takeRec: null, takeChunks: [], takeUrl: '',
+  takeRec: null, takeChunks: [],
   recOn: false, recStopCb: null, recTimer: 0,   /* 录音的显式开关，不依赖录音器自身状态 */
   logs: [], leaveCount: 0, leaveMs: 0, hiddenAt: 0,
   startedAt: 0, stepTimes: [], checkinAt: 0, endedAt: 0,
@@ -220,9 +220,10 @@ function stopHumSession() {
 }
 
 /* 单次录音（用于回听）
+ * audioEl/boxEl：这次录音的回听播放器和外框（哼鸣页、朗读页各有一套）
  * 注意：绝不依赖 MediaRecorder.state 判断“是否在录”，因为它可能自己停掉，
  * 那样“停止”按钮会变成“重新开始”，学生就永远卡在这一步。这里用显式开关 S.recOn。 */
-function beginTake(stream) {
+function beginTake(stream, audioEl, boxEl) {
   const src = stream || (hasLiveAudio(S.stream) ? new MediaStream(S.stream.getAudioTracks().filter((t) => t && t.readyState === 'live')) : null);
   if (!src || !src.getAudioTracks().length) throw new Error('没有可用的麦克风');
   const am = pickAudioMime();
@@ -232,10 +233,13 @@ function beginTake(stream) {
   rec.ondataavailable = (e) => { if (e.data && e.data.size) S.takeChunks.push(e.data); };
   rec.onstop = () => {
     const blob = new Blob(S.takeChunks, { type: 'audio/webm' });
-    if (S.takeUrl) URL.revokeObjectURL(S.takeUrl);
-    S.takeUrl = URL.createObjectURL(blob);
-    $('takeAudio').src = S.takeUrl;
-    $('takeBox').classList.remove('hidden');
+    if (audioEl) {
+      if (audioEl.dataset.url) { try { URL.revokeObjectURL(audioEl.dataset.url); } catch (e) {} }
+      const url = URL.createObjectURL(blob);
+      audioEl.dataset.url = url;
+      audioEl.src = url;
+      if (boxEl) boxEl.classList.remove('hidden');
+    }
     /* 录音器自己停了（设备被占用/断开）：当作用户点了停止，继续往下走 */
     if (S.recOn) {
       S.recOn = false;
@@ -385,93 +389,131 @@ function toPre() {
   log('step_pre_enter', { '顺序': S.preWords.map((w) => w.id).join(',') });
 }
 
-/* ================= ③ 训练：逐词「先听 N 次 → 紧接着听-哼-读 × 循环数」 ================= */
+/* ================= ③ 训练：听熟（N 次）→ 哼鸣页 → 朗读页 ================= */
 function toTrain() {
   /* 万一浏览器缓存了新旧不一致的文件，宁可明确报错，也不要静默卡住 */
-  if (!$('trPos') || !$('familiarBox') || !$('cycleBox') || !$('btnPlay')) {
+  if (!$('trPos') || !$('familiarBox') || !$('btnPlay') || !$('btnHum') || !$('btnHumNext') || !$('btnRead')) {
     showErr('页面文件版本不一致（浏览器缓存了旧文件）。请按 Ctrl+Shift+R 强制刷新，或用无痕窗口重新打开。');
     return;
   }
   S.step = 2; renderProgress();
   S.wi = 0;
   renderWord();
-  showScreen('screen-train');
   stampStep(2);
   log('step_train_enter', { '顺序': S.words.map((w) => w.id).join(',') });
-  /* 录音先开；即使失败也只记日志，页面照常可用 */
+  /* 全程录音先开；即使失败也只记日志，页面照常可用 */
   try { startHumSession(); }
   catch (e) { log('hum_session_error', { '说明': String((e && e.message) || e) }); }
 }
 
-/* 载入第 S.wi 个词，回到本词的「熟悉」阶段 */
+/* 清掉某个回听播放器里的临时录音（切词/切循环时用） */
+function clearTake(audioEl, boxEl) {
+  if (!audioEl) return;
+  if (audioEl.dataset.url) { try { URL.revokeObjectURL(audioEl.dataset.url); } catch (e) {} delete audioEl.dataset.url; }
+  try { audioEl.pause(); } catch (e) {}
+  audioEl.removeAttribute('src');
+  if (boxEl) boxEl.classList.add('hidden');
+}
+
+/* 载入第 S.wi 个词，回到本词的「听熟」阶段 */
 function renderWord() {
   const w = S.words[S.wi];
   const plays = S.config.demoPlays || 0;
   S.cycle = 0;
   S.demoCount = 0;
   S.readTakes = 0;
+  S.humDone = false;
   S.phase = 'listen';
   S.inFamiliar = plays > 0;
   S.recOn = false; S.recStopCb = null; stopRecWatch();
 
-  $('trPos').textContent = (S.wi + 1) + ' / ' + S.words.length;
-  $('trSet').textContent = setLabel();
-  $('trZw').textContent = w.text;
-  $('trPy').textContent = w.pinyin;
-  $('trIt').textContent = w.it;
+  const pos = (S.wi + 1) + ' / ' + S.words.length;
+  const sl = setLabel();
+  $('trPos').textContent = pos; $('humPos').textContent = pos; $('readPos').textContent = pos;
+  $('trSet').textContent = sl; $('humSet').textContent = sl; $('readSet').textContent = sl;
+  $('trZw').textContent = w.text; $('trPy').textContent = w.pinyin; $('trIt').textContent = w.it;
+  $('humZw').textContent = w.text; $('humPy').textContent = w.pinyin;
+  $('readZw').textContent = w.text; $('readPy').textContent = w.pinyin;
 
-  $('takeBox').classList.add('hidden');
-  $('takeAudio').removeAttribute('src');
-  $('btnListen').textContent = '听示范音 / Ascolta';
-  $('btnListen').disabled = true;
-  $('btnHum').textContent = '哼鸣 / Humming';
+  $('famCount').textContent = '0';
+  $('famNeed').textContent = plays;
+  $('trStep').textContent = '熟悉 0 / ' + plays;
+
+  clearTake($('humAudio'), $('humTakeBox'));
+  clearTake($('readAudio'), $('readTakeBox'));
+  $('humMeta').textContent = '';
+  $('readMeta').textContent = '';
+
+  $('btnHumListen').disabled = false;
+  $('btnHum').textContent = '② 开始哼鸣 / Canticchia';
   $('btnHum').disabled = true;
   $('btnHum').classList.remove('rec-on');
-  $('btnRead').textContent = '朗读 / Lettura';
+  $('btnHumNext').disabled = true;
+
+  $('btnRead').textContent = '开始朗读 / Leggi';
   $('btnRead').disabled = true;
   $('btnRead').classList.remove('rec-on');
   $('btnCycNext').disabled = true;
-  $('famNeed').textContent = plays;
 
-  renderTrainPhase();
+  goPhase();
 }
 
-/* 按 S.inFamiliar / S.phase 刷新界面（唯一的状态出口） */
-function renderTrainPhase() {
-  const familiar = S.inFamiliar;
+/* 按状态切到对应页面——所有页面切换只从这里走，避免状态和屏幕对不上 */
+function goPhase() {
+  if (S.inFamiliar) { showScreen('screen-train'); renderFamiliar(); return; }
+  if (S.phase === 'read') { showScreen('screen-read'); renderRead(); return; }
+  showScreen('screen-hum'); renderHum();
+}
+
+/* ③-1 听熟页：每个词先听 N 次 */
+function renderFamiliar() {
+  $('famCount').textContent = S.demoCount;
+  $('btnPlay').disabled = false;
+  $('trStep').textContent = '熟悉 ' + S.demoCount + ' / ' + S.config.demoPlays;
+  $('famHint').innerHTML = bi(
+    '本词第一阶段：请点播放 <b>' + S.config.demoPlays + ' 次</b>，听这个词的示范读音，感受声调的旋律和高低。' +
+    '听完 ' + S.config.demoPlays + ' 次后会进入这个词的「哼鸣」页。',
+    'Prima fase: premi play <b>' + S.config.demoPlays + ' volte</b> e ascolta il modello di questa parola. ' +
+    'Dopo si passa alla pagina «Humming».'
+  );
+}
+
+/* ③-2 哼鸣页（先听 1 遍，再哼） */
+function renderHum() {
   const w = S.words[S.wi];
-  $('familiarBox').classList.toggle('hidden', !familiar);
-  $('cycleBox').classList.toggle('hidden', familiar);
-
-  if (familiar) {
-    $('famCount').textContent = S.demoCount;
-    $('btnPlay').disabled = false;
-    $('trStep').textContent = '熟悉 ' + S.demoCount + ' / ' + S.config.demoPlays;
-    $('famHint').innerHTML = bi(
-      '本词第一阶段：请点播放 <b>' + S.config.demoPlays + ' 次</b>，听这个词的示范读音，感受声调的旋律和高低。' +
-      '听完 ' + S.config.demoPlays + ' 次后会立刻进入这个词的「听—哼—读」，不用换页。',
-      'Prima fase: premi play <b>' + S.config.demoPlays + ' volte</b> e ascolta il modello di questa parola. ' +
-      'Subito dopo si passa all\'esercizio «ascolto–humming–lettura» sulla stessa parola.'
-    );
-    return;
-  }
-
-  $('trStep').textContent = '第 ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' 循环';
-  $('btnListen').disabled = S.phase !== 'listen';
-  $('btnHum').disabled = S.phase !== 'hum';
-  $('btnRead').disabled = !(S.phase === 'read' && S.readTakes < 3);
-  $('btnCycNext').disabled = !(S.phase === 'read' && S.readTakes > 0);
-
-  const head = '第 ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' 循环 · ';
-  if (S.phase === 'listen') {
-    $('cycHint').innerHTML = bi(head + '① 点「听示范音」，把「' + w.text + '」再听一遍。',
-      'Ciclo ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' · ① Premi «Ascolta» per riascoltare la parola.');
-  } else if (S.phase === 'hum') {
-    $('cycHint').innerHTML = bi('② 点「哼鸣」开始，用 "m" 哼出这个词的声调旋律；哼完再点一次停止。',
-      '② Premi «Humming», canticchia la melodia del tono con "m"; premi di nuovo per fermare.');
+  const listened = S.phase !== 'listen';
+  $('humStep').textContent = '第 ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' 循环';
+  $('btnHum').disabled = !listened;
+  $('btnHumNext').disabled = !S.humDone;
+  /* 录好之后收起「听示范音」，把屏幕留给回听和下一步（不需要滚动） */
+  $('btnHumListen').style.display = S.humDone ? 'none' : '';
+  if (!listened) {
+    $('humHint').innerHTML = bi('① 先点「听示范音」听一遍「' + esc(w.text) + '」，听完就能开始哼鸣。',
+      '① Prima ascolta il modello, poi potrai canticchiare.');
+  } else if (!S.humDone) {
+    $('humHint').innerHTML = bi('② 点「开始哼鸣」，用 <b>m</b> 哼出「' + esc(w.text) + '」的声调旋律（只哼旋律，不出字），哼完再点一次停止。',
+      '② Premi «Canticchia» e produci la melodia del tono con <b>m</b>; premi di nuovo per fermare.');
   } else {
-    $('cycHint').innerHTML = bi('③ 点「朗读」读出词语（最多 3 次，可回听）；录好后点最下面的按钮进入下一循环。',
-      '③ Premi «Lettura» (max 3 volte, puoi riascoltare); poi premi il pulsante in basso per il ciclo successivo.');
+    $('humHint').innerHTML = bi('哼鸣已录好，可以回听。满意就点下面的「哼鸣完成，去朗读」；不满意可以重哼一次。',
+      'Humming registrato. Riascolta, poi vai alla lettura.');
+  }
+}
+
+/* ③-3 朗读页 */
+function renderRead() {
+  const w = S.words[S.wi];
+  $('readStep').textContent = '第 ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' 循环';
+  $('btnRead').disabled = S.readTakes >= 3;
+  $('btnRead').textContent = S.readTakes >= 3
+    ? '已达 3 次上限 / Limite raggiunto'
+    : (S.readTakes ? '再读一次 / Rileggi' : '开始朗读 / Leggi');
+  $('btnCycNext').disabled = S.readTakes < 1;
+  if (S.readTakes >= 3) {
+    $('readHint').innerHTML = bi('已经录了 3 次（上限）。可以回听，然后点下面的按钮继续。',
+      'Hai raggiunto 3 registrazioni. Riascolta e poi continua.');
+  } else {
+    $('readHint').innerHTML = bi('③ 点「开始朗读」把「' + esc(w.text) + '」读出来，最多 3 次，每次都能回听。录好后点最下面的按钮继续。',
+      '③ Premi «Leggi» e pronuncia la parola (max 3 volte). Poi premi il pulsante in basso per continuare.');
   }
 }
 
@@ -484,14 +526,16 @@ async function onFamiliarPlay() {
     S.demoCount++;
     log('familiar_play', { '步骤': '熟悉', '词语': S.words[S.wi].text, '次数': S.demoCount });
     if (S.demoCount >= (S.config.demoPlays || 0)) {
-      /* 听满次数：紧接着进入这个词语的听—哼—读 */
+      /* 听满次数：进入这个词语的哼鸣页 */
       S.inFamiliar = false;
-      S.phase = 'listen'; S.readTakes = 0;
+      S.phase = 'listen';
+      S.readTakes = 0;
+      S.humDone = false;
       log('familiar_done', { '步骤': '熟悉', '词语': S.words[S.wi].text });
-      renderTrainPhase();
-      toast('听完了，现在做这个词的「听—哼—读」/ Ora ascolto–humming–lettura');
+      goPhase();
+      toast('听完了，现在去哼鸣 / Ora canticchia');
     } else {
-      renderTrainPhase();
+      renderFamiliar();
     }
   } catch (e) {
     log('familiar_error', { '说明': String((e && e.message) || e) });
@@ -502,31 +546,33 @@ async function onFamiliarPlay() {
   }
 }
 
-/* ================= ③-b 循环内的三个动作 ================= */
-async function onListen() {
-  if (S.phase !== 'listen') return;
-  $('btnListen').disabled = true;
+/* ================= ③-b 哼鸣页 ================= */
+async function onHumListen() {
+  if (S.inFamiliar || S.phase !== 'listen') return;
+  $('btnHumListen').disabled = true;
   await playOnce(S.words[S.wi]);
-  log('listen_once', { '步骤': '哼鸣朗读', '词语': S.words[S.wi].text, '循环': S.cycle + 1 });
+  log('listen_once', { '步骤': '哼鸣', '词语': S.words[S.wi].text, '循环': S.cycle + 1 });
   S.phase = 'hum';
-  renderTrainPhase();
+  renderHum();
 }
 
 async function onHum() {
-  if (S.phase !== 'hum') return;
-  if (S.recOn) stopHumTake();
-  else await startHumTake();
+  if (S.phase === 'listen') return;     /* 还没听示范音 */
+  if (S.recOn) { stopHumTake(); return; }
+  await startHumTake();
 }
 
 async function startHumTake() {
   const st = await ensureAudioStream();
   if (!st) {
-    showErr('麦克风暂时不可用，无法录音。可以点下面的「跳过本循环」继续，并请告诉老师。');
+    showErr('麦克风暂时不可用，无法录音。可以点下面的「跳过哼鸣」继续，并请告诉老师。');
     return;
   }
-  try { beginTake(st); }
+  try { beginTake(st, $('humAudio'), $('humTakeBox')); }
   catch (e) { showErr('麦克风不可用，无法录音（' + String((e && e.message) || e) + '）。请检查麦克风后刷新页面。'); return; }
   S.recStopCb = stopHumTake;           /* 录音器自行停止时，用它收尾 */
+  $('humTakeBox').classList.add('hidden');
+  $('btnHumNext').disabled = true;
   $('btnHum').textContent = '停止哼鸣 / Ferma';
   $('btnHum').classList.add('rec-on');
   log('hum_start', { '步骤': '哼鸣', '词语': S.words[S.wi].text, '循环': S.cycle + 1 });
@@ -535,14 +581,23 @@ async function startHumTake() {
 function stopHumTake() {
   endTake();
   S.recStopCb = null;
-  $('btnHum').textContent = '哼鸣 / Humming';
+  S.humDone = true;
+  $('btnHum').textContent = '再哼一次 / Ripeti';
   $('btnHum').classList.remove('rec-on');
-  S.phase = 'read';
-  S.readTakes = 0;
+  $('humMeta').textContent = '本次哼鸣 / Questa registrazione';
   log('hum_done', { '步骤': '哼鸣', '词语': S.words[S.wi].text, '循环': S.cycle + 1 });
-  renderTrainPhase();
+  renderHum();
 }
 
+function onHumNext() {
+  if (!S.humDone) return;
+  S.phase = 'read';
+  S.readTakes = 0;
+  log('hum_next', { '步骤': '朗读', '词语': S.words[S.wi].text, '循环': S.cycle + 1, '说明': '哼鸣完成，进入朗读页' });
+  goPhase();
+}
+
+/* ================= ③-c 朗读页 ================= */
 async function onRead() {
   if (S.phase !== 'read') return;
   if (S.recOn) { stopReadTake(); return; }
@@ -556,7 +611,7 @@ async function startReadTake() {
     showErr('麦克风暂时不可用，无法录音。可以点下面的「跳过本循环」继续，并请告诉老师。');
     return;
   }
-  try { beginTake(st); }
+  try { beginTake(st, $('readAudio'), $('readTakeBox')); }
   catch (e) { showErr('麦克风不可用，无法录音（' + String((e && e.message) || e) + '）。请检查麦克风后刷新页面。'); return; }
   S.recStopCb = stopReadTake;
   $('btnRead').textContent = '停止朗读 / Ferma';
@@ -567,12 +622,11 @@ async function startReadTake() {
 function stopReadTake() {
   endTake();
   S.recStopCb = null;
-  $('btnRead').textContent = '朗读 / Lettura';
   $('btnRead').classList.remove('rec-on');
   S.readTakes++;
   log('read_done', { '步骤': '朗读', '词语': S.words[S.wi].text, '循环': S.cycle + 1, '次数': S.readTakes });
-  $('takeMeta').textContent = '已录 ' + S.readTakes + ' / 3 次，可以回听，也可以再录一次。 / ' + S.readTakes + ' di 3.';
-  renderTrainPhase();
+  $('readMeta').textContent = '已录 ' + S.readTakes + ' / 3 次 · Registrazioni ' + S.readTakes + ' / 3';
+  renderRead();
 }
 
 function onCycleNext() {
@@ -584,14 +638,37 @@ function onCycleNext() {
     renderWord();
     return;
   }
-  S.phase = 'listen'; S.readTakes = 0;
-  $('takeBox').classList.add('hidden');
-  $('takeAudio').removeAttribute('src');
-  $('btnHum').textContent = '哼鸣 / Humming';
+  /* 下一循环：回到哼鸣页，重新听一遍再哼 */
+  S.phase = 'listen';
+  S.readTakes = 0;
+  S.humDone = false;
+  clearTake($('readAudio'), $('readTakeBox'));
+  clearTake($('humAudio'), $('humTakeBox'));
+  $('readMeta').textContent = '';
+  $('humMeta').textContent = '';
+  $('btnHum').textContent = '② 开始哼鸣 / Canticchia';
   $('btnHum').classList.remove('rec-on');
-  $('btnRead').textContent = '朗读 / Lettura';
-  $('btnRead').classList.remove('rec-on');
-  renderTrainPhase();
+  goPhase();
+}
+
+/* 兜底出口用“点两次确认”，避免某些浏览器/平板屏蔽系统对话框导致按钮点不动 */
+function bindSkip(btn, onSkip) {
+  if (!btn) return;
+  const idle = btn.textContent;
+  let armed = false;
+  btn.onclick = () => {
+    if (S.recOn) { endTake(); S.recOn = false; S.recStopCb = null; }
+    if (!armed) {
+      armed = true;
+      btn.textContent = '再点一次确认跳过 / Conferma il salto';
+      clearTimeout(btn.t);
+      btn.t = setTimeout(() => { armed = false; btn.textContent = idle; }, 5000);
+      return;
+    }
+    armed = false;
+    btn.textContent = idle;
+    onSkip();
+  };
 }
 
 /* ================= ⑤ 后测 ================= */
@@ -625,9 +702,10 @@ function toDone() {
   $('btnDownloadAudio').onclick = () => downloadBlob(S.humBlob, fHum + '.webm');
   $('btnDownloadVideo').onclick = () => downloadBlob(new Blob(S.videoChunks, { type: 'video/webm' }), fVid + '.webm');
 
-  const mail = (S.config.email || '').trim();
-  $('mailAddr').textContent = mail || '（老师还没填邮箱，请线下联系）/ (email non impostata)';
-  $('mailLink').href = mail ? 'mailto:' + encodeURIComponent(mail) + '?subject=' + encodeURIComponent('汉语哼鸣练习录音 ' + S.name) : '#';
+  /* 收件邮箱：内置默认地址（xiangling.jiang01@unipa.it），教师端可覆盖 */
+  const mail = String(S.config.email || H.DEFAULT_EMAIL || '').trim();
+  $('mailAddr').textContent = mail || '（邮箱未设置，请线下联系）/ (email non impostata)';
+  $('mailLink').href = mail ? 'mailto:' + encodeURIComponent(mail) + '?subject=' + encodeURIComponent('汉语哼鸣练习录音 ' + S.name + ' ' + setLabel()) : '#';
   $('btnCopyMail').onclick = () => copyText(mail);
 
   $('btnCheckin').onclick = () => {
@@ -636,7 +714,6 @@ function toDone() {
     S.endedAt = S.checkinAt;
     log('checkin', { '说明': '学生点击完成打卡' });
     pushSession();
-    $('mailBox').classList.remove('hidden');
     $('btnCheckin').disabled = true;
     $('btnCheckin').textContent = '已打卡 / Confermato';
     toast('已打卡 / Confermato');
@@ -740,28 +817,23 @@ async function boot() {
   $('btnStart').onclick = onStart;
   $('btnPreDone').onclick = () => { log('pre_done'); toTrain(); };
   $('btnPlay').onclick = onFamiliarPlay;
-  $('btnListen').onclick = onListen;
+  $('btnHumListen').onclick = onHumListen;
   $('btnHum').onclick = onHum;
+  $('btnHumNext').onclick = onHumNext;
   $('btnRead').onclick = onRead;
   $('btnCycNext').onclick = onCycleNext;
-  /* 兜底出口：万一设备/浏览器不听话，学生永远有路可走；跳过一次会在日志里留痕（cycle_skip）
-     用“点两次确认”代替系统弹窗，避免某些浏览器/平板屏蔽对话框导致点不动 */
-  let skipArmed = false;
-  const SKIP_IDLE = '卡住了？跳过本循环 / Salta questo ciclo';
-  $('btnSkip').onclick = () => {
-    if (S.recOn) { endTake(); S.recOn = false; S.recStopCb = null; }
-    if (!skipArmed) {
-      skipArmed = true;
-      $('btnSkip').textContent = '再点一次确认跳过 / Conferma il salto';
-      clearTimeout($('btnSkip').t);
-      $('btnSkip').t = setTimeout(() => { skipArmed = false; $('btnSkip').textContent = SKIP_IDLE; }, 5000);
-      return;
-    }
-    skipArmed = false;
-    $('btnSkip').textContent = SKIP_IDLE;
+  /* 兜底出口：万一设备/浏览器不听话，学生永远有路可走；跳过会在日志里留痕 */
+  bindSkip($('btnSkipHum'), () => {
+    S.humDone = false;
+    log('hum_skip', { '步骤': '哼鸣', '词语': S.words[S.wi].text, '循环': S.cycle + 1, '说明': '学生手动跳过哼鸣' });
+    S.phase = 'read';
+    S.readTakes = 0;
+    goPhase();
+  });
+  bindSkip($('btnSkipRead'), () => {
     log('cycle_skip', { '步骤': '哼鸣朗读', '词语': S.words[S.wi].text, '循环': S.cycle + 1, '说明': '学生手动跳过' });
     onCycleNext();
-  };
+  });
   $('btnPostDone').onclick = () => { log('post_done'); toDone(); };
   /* 重新加载时带上时间戳，绕过浏览器/Pages 的缓存，确保拿到最新文件 */
   $('btnReload').onclick = () => {

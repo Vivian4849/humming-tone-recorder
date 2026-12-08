@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>汉语哼鸣语音练习 / Esercizio di humming in cinese</title>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -86,7 +86,7 @@
       </div>
     </section>
 
-    <!-- ③ 训练：每个词先听 4 次，紧接着做这个词的「听—哼—读」× 4 循环 -->
+    <!-- ③-1 训练：每个词先听 4 次，听完进入「哼鸣页」 -->
     <section id="screen-train" class="screen">
       <div class="card wide dense fit">
         <div class="stepbar">
@@ -95,8 +95,8 @@
           <span id="trSet" class="chip soft">T1</span>
         </div>
         <div class="bi-title slim">
-          <div class="zh">第三步：听—哼—读（逐个词语完成）</div>
-          <div class="it">Passo 3: Ascolto – Humming – Lettura (una parola alla volta)</div>
+          <div class="zh">第三步：先听熟这个词</div>
+          <div class="it">Passo 3: ascolta prima la parola</div>
         </div>
         <div class="word-stage tall">
           <div class="word-text">
@@ -106,7 +106,7 @@
           </div>
         </div>
 
-        <!-- 3a 熟悉：听 4 次 -->
+        <!-- 熟悉：听 4 次 -->
         <div id="familiarBox">
           <div id="famHint" class="notice tight"></div>
           <div class="play-counter">
@@ -117,23 +117,68 @@
             <button id="btnPlay" class="btn primary wide">播放示范音 / Play</button>
           </div>
         </div>
+      </div>
+    </section>
 
-        <!-- 3b 循环：听 1 次 → 哼鸣 → 朗读 -->
-        <div id="cycleBox" class="hidden">
-          <div id="cycHint" class="notice tight"></div>
-          <div class="actionbar stack">
-            <button id="btnListen" class="btn primary wide">听示范音 / Ascolta</button>
-            <div class="row2">
-              <button id="btnHum" class="btn">哼鸣 / Humming</button>
-              <button id="btnRead" class="btn">朗读 / Lettura</button>
-            </div>
-            <div id="takeBox" class="takebox hidden">
-              <audio id="takeAudio" controls class="audio-preview"></audio>
-              <div id="takeMeta" class="tiny"></div>
-            </div>
-            <button id="btnCycNext" class="btn success wide" disabled>本循环完成，继续 / Continua</button>
-            <button id="btnSkip" class="linkbtn skipbtn">卡住了？跳过本循环 / Salta questo ciclo</button>
+    <!-- ③-2 哼鸣页（听 + 哼） -->
+    <section id="screen-hum" class="screen">
+      <div class="card wide dense fit">
+        <div class="stepbar">
+          <span id="humPos" class="chip">1 / 16</span>
+          <span id="humStep" class="chip soft">第 1 / 4 循环</span>
+          <span id="humSet" class="chip soft">T1</span>
+        </div>
+        <div class="bi-title slim">
+          <div class="zh">哼鸣（第 1 步 / 共 2 步）</div>
+          <div class="it">Humming (passo 1 di 2)</div>
+        </div>
+        <div class="word-stage tall">
+          <div class="word-text">
+            <div id="humZw" class="zw">—</div>
+            <div id="humPy" class="iw">—</div>
           </div>
+        </div>
+        <div id="humHint" class="notice tight"></div>
+        <div class="actionbar stack">
+          <button id="btnHumListen" class="btn wide">① 听示范音 / Ascolta</button>
+          <button id="btnHum" class="btn primary wide" disabled>② 开始哼鸣 / Canticchia</button>
+          <div id="humTakeBox" class="takebox hidden">
+            <audio id="humAudio" controls class="audio-preview"></audio>
+            <div id="humMeta" class="tiny"></div>
+          </div>
+          <button id="btnHumNext" class="btn success wide" disabled>哼鸣完成，去朗读 / Vai alla lettura</button>
+          <button id="btnSkipHum" class="linkbtn skipbtn">卡住了？跳过哼鸣 / Salta</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③-3 朗读页 -->
+    <section id="screen-read" class="screen">
+      <div class="card wide dense fit">
+        <div class="stepbar">
+          <span id="readPos" class="chip">1 / 16</span>
+          <span id="readStep" class="chip soft">第 1 / 4 循环</span>
+          <span id="readSet" class="chip soft">T1</span>
+        </div>
+        <div class="bi-title slim">
+          <div class="zh">朗读（第 2 步 / 共 2 步）</div>
+          <div class="it">Lettura (passo 2 di 2)</div>
+        </div>
+        <div class="word-stage tall">
+          <div class="word-text">
+            <div id="readZw" class="zw">—</div>
+            <div id="readPy" class="iw">—</div>
+          </div>
+        </div>
+        <div id="readHint" class="notice tight"></div>
+        <div class="actionbar stack">
+          <button id="btnRead" class="btn primary wide" disabled>开始朗读 / Leggi</button>
+          <div id="readTakeBox" class="takebox hidden">
+            <audio id="readAudio" controls class="audio-preview"></audio>
+            <div id="readMeta" class="tiny"></div>
+          </div>
+          <button id="btnCycNext" class="btn success wide" disabled>本循环完成，继续 / Continua</button>
+          <button id="btnSkipRead" class="linkbtn skipbtn">卡住了？跳过本循环 / Salta questo ciclo</button>
         </div>
       </div>
     </section>
@@ -171,19 +216,19 @@
           <div class="it"><b>Ora invia questi file all'email dell'insegnante:</b></div>
           <div id="fileList" class="filelist"></div>
         </div>
-        <div class="actionbar stack">
-          <button id="btnDownloadAudio" class="btn">下载哼鸣录音 / Scarica audio humming</button>
-          <button id="btnDownloadVideo" class="btn">下载录像 / Scarica video</button>
-          <button id="btnCheckin" class="btn success wide">完成打卡 / Confermo</button>
-        </div>
-        <div id="mailBox" class="mailbox hidden">
-          <div class="zh">打卡已记录。请把手机里的 <b>Pre</b>、<b>Post</b> 两个录音文件，加上刚刚下载的 <b>Humming 音频</b> 和 <b>录像</b>，一起发到：</div>
-          <div class="it">Registrazione confermata. Invia i file Pre, Post, l'audio Humming e il video a:</div>
+        <div id="mailBox" class="mailbox">
+          <div class="zh">最后一步：请把手机里的 <b>Pre</b>、<b>Post</b> 两个录音文件，加上刚刚下载的 <b>Humming 音频</b> 和 <b>录像</b>，一起发到老师邮箱：</div>
+          <div class="it">Ultimo passo: invia i file Pre, Post, l'audio Humming e il video a:</div>
           <div id="mailAddr" class="mailaddr">—</div>
           <div class="row-btns">
             <button id="btnCopyMail" class="btn mini">复制邮箱 / Copia email</button>
             <a id="mailLink" class="btn mini" href="#">写邮件 / Scrivi email</a>
           </div>
+        </div>
+        <div class="actionbar stack">
+          <button id="btnDownloadAudio" class="btn">下载哼鸣录音 / Scarica audio humming</button>
+          <button id="btnDownloadVideo" class="btn">下载录像 / Scarica video</button>
+          <button id="btnCheckin" class="btn success wide">完成打卡 / Confermo</button>
         </div>
         <div id="doneId" class="tiny"></div>
       </div>
@@ -203,7 +248,7 @@
 
   <footer class="footer">
     <span>汉语哼鸣语音练习 · 意大利学生用</span>
-    <span class="build" id="buildTag">v6</span>
+    <span class="build" id="buildTag">v7</span>
     <button id="btnReload" class="linkbtn">重新加载 / Ricarica</button>
   </footer>
 
@@ -211,7 +256,7 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="config-core.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="config-core.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

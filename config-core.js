@@ -10,6 +10,9 @@
   /* 已部署的 Apps Script 后端地址（教师端会自动预填，学生链接里也会带上）*/
   const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
 
+  /* 学生最后一页显示的收件邮箱（云端配置里留空时用这个） */
+  const DEFAULT_EMAIL = 'xiangling.jiang01@unipa.it';
+
   const DEFAULT_WORDS = [
     { id: 1, text: '飞机', pinyin: 'fei ji', it: 'aereo' },
     { id: 2, text: '中国', pinyin: 'zhong guo', it: 'Cina' },
@@ -120,7 +123,7 @@
   function defaultConfig() {
     return {
       version: 4,
-      email: '',
+      email: DEFAULT_EMAIL,
       cycles: 4,
       demoPlays: 4,
       rule: DEFAULT_RULE,
@@ -222,7 +225,7 @@
 
     return {
       version: 4,
-      email: String(c.email || ''),
+      email: String(c.email || DEFAULT_EMAIL),
       cycles: Math.max(1, Number(c.cycles) || d.cycles),
       demoPlays: Math.max(1, Number(c.demoPlays) || d.demoPlays),
       rule: String(c.rule || DEFAULT_RULE),
@@ -320,7 +323,7 @@
   const PHASE_LABEL = { pre: '前测', train: '训练', post: '后测' };
 
   global.HumConfig = {
-    DEFAULT_RULE, DEFAULT_API, DEFAULT_WORDS, DEFAULT_TEST_WORDS, DEFAULT_ORDERS,
+    DEFAULT_RULE, DEFAULT_API, DEFAULT_EMAIL, DEFAULT_WORDS, DEFAULT_TEST_WORDS, DEFAULT_ORDERS,
     TEST_ORDERS, TEST_INDEX, PHASES, PHASE_LABEL,
     defaultConfig, normalizeConfig, validateSet, validateBlock, setWords, orderOf,
     parseOrderText, cloneWords, setAt, wordsOf, setLabel, voiceOf, fileName, tLabel, safeName,
