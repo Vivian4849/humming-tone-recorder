@@ -37,6 +37,19 @@
     { id: 4, text: '骂马', pinyin: 'ma ma', it: 'sgridare il cavallo' }
   ];
 
+  /* 内置示范音：按编号一一对应 audio/f/01.mp3 … audio/m/16.mp3（男女声各一套）
+     来源：终稿素材_F / 终稿素材_M（正式训练录音源文件）
+     测试套：audio/test/01.wav … 04.wav（妈妈 / 骑马 / 马慢 / 骂马）
+     用相对路径，页面部署在哪个域名下都能读到。 */
+  DEFAULT_WORDS.forEach((w) => {
+    const k = ('0' + w.id).slice(-2);
+    w.audioF = 'audio/f/' + k + '.mp3';
+    w.audioM = 'audio/m/' + k + '.mp3';
+  });
+  DEFAULT_TEST_WORDS.forEach((w) => {
+    w.audio = 'audio/test/' + ('0' + w.id).slice(-2) + '.wav';
+  });
+
   /* 六套三种顺序，逐字抄自《词语顺序表》第三节「每套三种顺序明细」 */
   const DEFAULT_ORDERS = [
     { /* T1 女声 */
@@ -79,8 +92,29 @@
   function cloneWords(list) {
     return (list || []).map((w) => ({
       id: Number(w.id), text: String(w.text || ''), pinyin: String(w.pinyin || ''),
-      it: String(w.it || ''), image: String(w.image || ''), audio: String(w.audio || '')
+      it: String(w.it || ''), image: String(w.image || ''),
+      audio: String(w.audio || ''),
+      audioF: String(w.audioF || ''), audioM: String(w.audioM || '')
     }));
+  }
+
+  /* 云端旧配置里没有 audioF/audioM：按词语文字对上默认表，把内置音频补回去 */
+  function fillAudio(words, defaults) {
+    (words || []).forEach((w) => {
+      const d = (defaults || []).find((x) => String(x.text).trim() === String(w.text).trim());
+      if (!d) return;
+      if (!w.audioF && d.audioF) w.audioF = d.audioF;
+      if (!w.audioM && d.audioM) w.audioM = d.audioM;
+      if (!w.audio && d.audio) w.audio = d.audio;
+    });
+  }
+
+  /* 按这一套的示范声取对应音频；voice='test' 用测试套音频 */
+  function resolveAudio(w, voice) {
+    if (!w) return '';
+    if (voice === 'test') return w.audio || w.audioF || '';
+    if (voice === 'male') return w.audioM || w.audio || '';
+    return w.audioF || w.audio || '';
   }
 
   function defaultConfig() {
@@ -139,6 +173,10 @@
 
     const testWords = Array.isArray(c.testWords) && c.testWords.length
       ? cloneWords(c.testWords) : d.testWords;
+
+    /* 旧配置没有 audioF/audioM 时，按词名补回内置示范音 */
+    fillAudio(words, d.words);
+    fillAudio(testWords, d.testWords);
 
     const wordsAreDefault = sameWords(words, d.words);
     const testAreDefault = sameWords(testWords, d.testWords);
@@ -285,6 +323,7 @@
     DEFAULT_RULE, DEFAULT_API, DEFAULT_WORDS, DEFAULT_TEST_WORDS, DEFAULT_ORDERS,
     TEST_ORDERS, TEST_INDEX, PHASES, PHASE_LABEL,
     defaultConfig, normalizeConfig, validateSet, validateBlock, setWords, orderOf,
-    parseOrderText, cloneWords, setAt, wordsOf, setLabel, voiceOf, fileName, tLabel, safeName
+    parseOrderText, cloneWords, setAt, wordsOf, setLabel, voiceOf, fileName, tLabel, safeName,
+    resolveAudio, fillAudio
   };
 })(window);

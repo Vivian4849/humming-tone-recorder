@@ -70,13 +70,13 @@
       <div class="card">
         <div class="bi-title"><div class="zh">词语表</div><div class="it">Elenco delle parole</div></div>
         <div class="notice subtle">
-          <div class="zh">编号用来做顺序；词语、拼音、意大利语会显示给学生。<b>示范音网址必须填</b>，否则页面会用浏览器自带的机器朗读顶替，音质不适合声调判断。</div>
-          <div class="it">L'ID definisce l'ordine; parola, pinyin e italiano sono mostrati allo studente. <b>L'URL dell'audio è obbligatorio</b>, altrimenti si usa la voce sintetica del browser.</div>
+          <div class="zh">编号用来做顺序；词语、拼音、意大利语会显示给学生。<b>男女声示范音已内置并对应好</b>（奇数套用女声、偶数套用男声），除非要换音频，否则不用改。可填相对路径（如 <code>audio/f/01.mp3</code>）或完整网址。</div>
+          <div class="it">L'ID definisce l'ordine; parola, pinyin e italiano sono mostrati allo studente. <b>Gli audio femminile e maschile sono già inclusi</b> (set dispari = voce femminile, pari = maschile). Puoi usare un percorso relativo o un URL completo.</div>
         </div>
         <div id="audioWarn" class="warnbox hidden"></div>
         <div class="table-wrap">
           <table class="word-table">
-            <thead><tr><th>编号</th><th>词语</th><th>拼音</th><th>意大利语</th><th>示范音网址</th></tr></thead>
+            <thead><tr><th>编号</th><th>词语</th><th>拼音</th><th>意大利语</th><th>女声示范音</th><th>男声示范音</th></tr></thead>
             <tbody id="wordRows"></tbody>
           </table>
         </div>
@@ -86,7 +86,7 @@
       <div class="card">
         <div class="bi-title"><div class="zh">测试套词表（4 词，试跑用）</div><div class="it">Parole del set di prova (4 parole)</div></div>
         <div class="notice subtle">
-          <div class="zh">测试链接用这 4 个词，文件名里的批次写 TEST，不进入正式数据。</div>
+          <div class="zh">测试链接用这 4 个词，文件名里的批次写 TEST，不进入正式数据。示范音已内置（<code>audio/test/01.wav</code>…）。</div>
           <div class="it">Il link di prova usa queste 4 parole; nei nomi file il lotto è TEST.</div>
         </div>
         <div class="table-wrap">

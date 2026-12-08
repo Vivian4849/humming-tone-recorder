@@ -558,7 +558,10 @@ async function boot() {
     $('connBadge').textContent = '本地模式 / Locale';
   }
   S.config = cfg;
-  S.words = H.setWords(cfg, S.setIndex, 'train');
+  /* 本套用哪一个示范声：奇数套女声、偶数套男声、测试套专用音频 */
+  S.voice = H.voiceOf(cfg, S.setIndex);
+  S.words = H.setWords(cfg, S.setIndex, 'train')
+    .map((w) => Object.assign({}, w, { audio: H.resolveAudio(w, S.voice) }));
   S.preWords = H.setWords(cfg, S.setIndex, 'pre');
   S.postWords = H.setWords(cfg, S.setIndex, 'post');
 

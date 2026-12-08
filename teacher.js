@@ -46,49 +46,66 @@ function setConn(state, text) {
 }
 
 /* ---------- 词语表 ---------- */
-function wordRow(w, i, prefix) {
+function wordRow(w, i, kind) {
+  const audio = kind === 'test'
+    ? '<td><input class="w-audio" type="text" value="' + esc(w.audio) + '" placeholder="audio/test/01.wav"></td>'
+    : '<td><input class="w-audio-f" type="text" value="' + esc(w.audioF) + '" placeholder="audio/f/01.mp3"></td>' +
+      '<td><input class="w-audio-m" type="text" value="' + esc(w.audioM) + '" placeholder="audio/m/01.mp3"></td>';
   return '<tr data-i="' + i + '">' +
     '<td><input class="w-id" type="number" value="' + w.id + '"></td>' +
     '<td><input class="w-text" type="text" value="' + esc(w.text) + '"></td>' +
     '<td><input class="w-pinyin" type="text" value="' + esc(w.pinyin) + '"></td>' +
     '<td><input class="w-it" type="text" value="' + esc(w.it) + '"></td>' +
-    '<td><input class="w-audio" type="text" value="' + esc(w.audio) + '" placeholder="https://... .mp3"></td>' +
+    audio +
     '</tr>';
 }
 
 function renderWords() {
-  $('wordRows').innerHTML = CFG.words.map((w, i) => wordRow(w, i)).join('');
-  $('testWordRows').innerHTML = CFG.testWords.map((w, i) => wordRow(w, i, 't')).join('');
+  $('wordRows').innerHTML = CFG.words.map((w, i) => wordRow(w, i, 'formal')).join('');
+  $('testWordRows').innerHTML = CFG.testWords.map((w, i) => wordRow(w, i, 'test')).join('');
   updateAudioWarn();
 }
 
 function updateAudioWarn() {
-  const miss = CFG.words.filter((w) => !w.audio).length;
-  const missT = CFG.testWords.filter((w) => !w.audio).length;
+  const pick = (sel) => Array.from(document.querySelectorAll(sel));
+  const f = pick('#wordRows .w-audio-f'), m = pick('#wordRows .w-audio-m'), t = pick('#testWordRows .w-audio');
+  const missF = f.length ? f.filter((i) => !i.value.trim()).length : CFG.words.filter((w) => !w.audioF && !w.audio).length;
+  const missM = m.length ? m.filter((i) => !i.value.trim()).length : CFG.words.filter((w) => !w.audioM && !w.audio).length;
+  const missT = t.length ? t.filter((i) => !i.value.trim()).length : CFG.testWords.filter((w) => !w.audio).length;
   const el = $('audioWarn');
-  if (!miss && !missT) { el.classList.add('hidden'); return; }
+  if (!missF && !missM && !missT) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
   el.innerHTML = bi(
-    '还有 ' + miss + ' 个正式词、' + missT + ' 个测试词没有填示范音网址，学生页面会用浏览器机器朗读顶替（音质不适合声调判断）。',
-    'Mancano gli URL audio per ' + miss + ' parole e ' + missT + ' di prova: verrà usata la voce sintetica del browser.'
+    '示范音缺失：女声 ' + missF + ' 个、男声 ' + missM + ' 个、测试 ' + missT + ' 个。缺的词会用浏览器机器朗读顶替（音质不适合声调判断）。',
+    'Audio mancante: ' + missF + ' femminile, ' + missM + ' maschile, ' + missT + ' di prova. Per le parole mancanti si usa la voce sintetica del browser.'
   );
 }
 
-function collectWords(rowsId, target) {
+function collectWords(rowsId, target, kind) {
   const rows = Array.from(document.querySelectorAll('#' + rowsId + ' tr'));
-  return rows.map((tr, i) => ({
-    id: Number(tr.querySelector('.w-id').value) || (i + 1),
-    text: tr.querySelector('.w-text').value.trim(),
-    pinyin: tr.querySelector('.w-pinyin').value.trim(),
-    it: tr.querySelector('.w-it').value.trim(),
-    image: (target && target[i] ? target[i].image : '') || '',
-    audio: tr.querySelector('.w-audio').value.trim()
-  })).filter((w) => w.text);
+  return rows.map((tr, i) => {
+    const w = {
+      id: Number(tr.querySelector('.w-id').value) || (i + 1),
+      text: tr.querySelector('.w-text').value.trim(),
+      pinyin: tr.querySelector('.w-pinyin').value.trim(),
+      it: tr.querySelector('.w-it').value.trim(),
+      image: (target && target[i] ? target[i].image : '') || ''
+    };
+    if (kind === 'test') {
+      w.audio = tr.querySelector('.w-audio').value.trim();
+      w.audioF = ''; w.audioM = '';
+    } else {
+      w.audioF = tr.querySelector('.w-audio-f').value.trim();
+      w.audioM = tr.querySelector('.w-audio-m').value.trim();
+      w.audio = '';
+    }
+    return w;
+  }).filter((w) => w.text);
 }
 
 function refreshCfgFromInputs() {
-  CFG.words = collectWords('wordRows', CFG.words);
-  CFG.testWords = collectWords('testWordRows', CFG.testWords);
+  CFG.words = collectWords('wordRows', CFG.words, 'formal');
+  CFG.testWords = collectWords('testWordRows', CFG.testWords, 'test');
   document.querySelectorAll('.set-editor').forEach((el, i) => {
     const target = i === H.TEST_INDEX ? CFG.testSet : CFG.sets[i];
     const words = i === H.TEST_INDEX ? CFG.testWords : CFG.words;
@@ -234,7 +251,7 @@ function boot() {
 
   $('btnAddWord').onclick = () => {
     refreshCfgFromInputs();
-    CFG.words.push({ id: CFG.words.length + 1, text: '', pinyin: '', it: '', image: '', audio: '' });
+    CFG.words.push({ id: CFG.words.length + 1, text: '', pinyin: '', it: '', image: '', audio: '', audioF: '', audioM: '' });
     renderWords();
   };
 
