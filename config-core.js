@@ -8,7 +8,7 @@
   const DEFAULT_RULE = '{姓名}_{组别}_{T编号}_{Pre/Post}';
 
   /* 已部署的 Apps Script 后端地址（教师端会自动预填，学生链接里也会带上）*/
-  const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbww6M2rHGRzQWAiyi32ebaRDwI_hPZzJwChZ8eo-PvkeSw-JiEEJ6tW7q8mRBzagO9RTw/exec';
+  const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
 
   const DEFAULT_WORDS = [
     { id: 1, text: '飞机', pinyin: 'fei ji', it: 'aereo' },
