@@ -527,7 +527,19 @@ async function boot() {
   if (api) { S.gasUrl = api; try { localStorage.setItem(GAS_KEY, api); } catch (e) {} }
 
   const setParam = String(q.get('set') || q.get('order') || '1').toLowerCase();
-  S.setIndex = (setParam === 'test') ? H.TEST_INDEX : Math.max(0, Math.min(5, (Number(setParam) || 1) - 1));
+  let idx;
+  if (setParam === 'test') idx = H.TEST_INDEX;
+  else {
+    const n = Number(setParam);
+    idx = (isFinite(n) && Math.floor(n) === n && n >= 1 && n <= 6) ? n - 1 : -1;
+  }
+  if (idx < 0) {
+    /* 套号写错（如 ?order=99）不能默默落到某一套，否则数据会被记错套 */
+    block('链接里的套号无效（' + setParam + '）。请使用老师给你的原始链接，或联系老师重新获取。',
+      'Numero di set non valido (' + setParam + '). Usa il link originale del docente.');
+    return;
+  }
+  S.setIndex = idx;
 
   $('startDate').value = new Date().toISOString().slice(0, 10);
 
