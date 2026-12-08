@@ -85,69 +85,53 @@
       </div>
     </section>
 
-    <!-- ③ 试听 -->
-    <section id="screen-demo" class="screen">
+    <!-- ③ 训练：每个词先听 4 次，紧接着做这个词的「听—哼—读」× 4 循环 -->
+    <section id="screen-train" class="screen">
       <div class="card wide dense fit">
         <div class="stepbar">
-          <span id="demoPos" class="chip">1 / 16</span>
-          <span id="demoSet" class="chip soft">T1</span>
+          <span id="trPos" class="chip">1 / 16</span>
+          <span id="trStep" class="chip soft">熟悉 0 / 4</span>
+          <span id="trSet" class="chip soft">T1</span>
         </div>
         <div class="bi-title slim">
-          <div class="zh">第三步：听示范音</div>
-          <div class="it">Passo 3: Ascolta il modello</div>
+          <div class="zh">第三步：听—哼—读（逐个词语完成）</div>
+          <div class="it">Passo 3: Ascolto – Humming – Lettura (una parola alla volta)</div>
         </div>
         <div class="word-stage tall">
           <div class="word-text">
-            <div id="demoZw" class="zw">—</div>
-            <div id="demoPy" class="iw">—</div>
-            <div id="demoIt" class="iw">—</div>
+            <div id="trZw" class="zw">—</div>
+            <div id="trPy" class="iw">—</div>
+            <div id="trIt" class="iw">—</div>
           </div>
         </div>
-        <div class="notice tight">
-          <div class="zh">听这个词的示范读音，感受声调的旋律和高低。请点击播放按钮 <b>4 次</b>。</div>
-          <div class="it">Ascolta la pronuncia modello e percepisci la melodia dei toni. Premi <b>4 volte</b> il tasto play.</div>
-        </div>
-        <div class="play-counter">
-          <span class="zh">已播放 / Riproduzioni</span>
-          <strong><span id="demoCount">0</span> / <span id="demoNeed">4</span></strong>
-        </div>
-        <div class="actionbar">
-          <button id="btnPlay" class="btn primary">播放示范音 / Play</button>
-          <button id="btnDemoNext" class="btn" disabled>下一个词 / Avanti</button>
-        </div>
-      </div>
-    </section>
 
-    <!-- ④ 哼鸣与朗读 -->
-    <section id="screen-cycle" class="screen">
-      <div class="card wide dense fit">
-        <div class="stepbar">
-          <span id="cycPos" class="chip">1 / 16</span>
-          <span id="cycCycle" class="chip soft">第 1 循环 / Ciclo 1</span>
-          <span id="cycSet" class="chip soft">T1</span>
-        </div>
-        <div class="word-stage tall">
-          <div class="word-text">
-            <div id="cycZw" class="zw">—</div>
-            <div id="cycPy" class="iw">—</div>
-            <div id="cycIt" class="iw">—</div>
+        <!-- 3a 熟悉：听 4 次 -->
+        <div id="familiarBox">
+          <div id="famHint" class="notice tight"></div>
+          <div class="play-counter">
+            <span class="zh">已播放 / Riproduzioni</span>
+            <strong><span id="famCount">0</span> / <span id="famNeed">4</span></strong>
+          </div>
+          <div class="actionbar">
+            <button id="btnPlay" class="btn primary wide">播放示范音 / Play</button>
           </div>
         </div>
-        <div id="cycHint" class="notice tight">
-          <div class="zh">先听一遍示范音，然后哼鸣，再朗读。</div>
-          <div class="it">Ascolta una volta, poi canticchia, poi leggi.</div>
-        </div>
-        <div class="actionbar stack">
-          <button id="btnListen" class="btn primary wide">听示范音 / Ascolta</button>
-          <div class="row2">
-            <button id="btnHum" class="btn">哼鸣 / Humming</button>
-            <button id="btnRead" class="btn">朗读 / Lettura</button>
+
+        <!-- 3b 循环：听 1 次 → 哼鸣 → 朗读 -->
+        <div id="cycleBox" class="hidden">
+          <div id="cycHint" class="notice tight"></div>
+          <div class="actionbar stack">
+            <button id="btnListen" class="btn primary wide">听示范音 / Ascolta</button>
+            <div class="row2">
+              <button id="btnHum" class="btn">哼鸣 / Humming</button>
+              <button id="btnRead" class="btn">朗读 / Lettura</button>
+            </div>
+            <div id="takeBox" class="takebox hidden">
+              <audio id="takeAudio" controls class="audio-preview"></audio>
+              <div id="takeMeta" class="tiny"></div>
+            </div>
+            <button id="btnCycNext" class="btn success wide" disabled>本循环完成，继续 / Continua</button>
           </div>
-          <div id="takeBox" class="takebox hidden">
-            <audio id="takeAudio" controls class="audio-preview"></audio>
-            <div id="takeMeta" class="tiny"></div>
-          </div>
-          <button id="btnCycNext" class="btn success wide" disabled>本循环完成，继续 / Continua</button>
         </div>
       </div>
     </section>
@@ -156,8 +140,8 @@
     <section id="screen-post" class="screen">
       <div class="card wide dense">
         <div class="bi-title">
-          <div class="zh">第五步：后测（手机录音）</div>
-          <div class="it">Passo 5: Post-test (registra con il telefono)</div>
+          <div class="zh">第四步：后测（手机录音）</div>
+          <div class="it">Passo 4: Post-test (registra con il telefono)</div>
         </div>
         <div class="notice tight">
           <div class="zh">请用手机录音机把下面每个词<b>朗读一遍</b>，中间不要停。读完点下面的按钮。</div>

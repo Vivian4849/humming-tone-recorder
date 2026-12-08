@@ -12,6 +12,7 @@ const S = {
   postWords: [],    /* 后测顺序 */
   name: '', group: '', date: '', sessionId: '',
   step: 0, wi: 0, cycle: 0, demoCount: 0,
+  inFamiliar: true,          /* true=本词还在「听 N 次」阶段；false=已进入听—哼—读循环 */
   phase: 'listen', readTakes: 0,
   stream: null, videoRec: null, videoChunks: [],
   humRec: null, humChunks: [], humBlob: null,
@@ -76,11 +77,12 @@ function log(event, extra) {
 }
 
 function pushSession(patch) {
+  /* 步骤已合并为 4 步：①信息 ②前测 ③听—哼—读 ④后测；第五步列改记结束/打卡时刻 */
   const row = {
     '会话ID': S.sessionId, '姓名': S.name, '日期': S.date, '组别': S.group, '套号': setLabel(),
     '登录时间': S.startedAt ? new Date(S.startedAt).toISOString() : '',
     '第一步': S.stepTimes[0] || '', '第二步': S.stepTimes[1] || '', '第三步': S.stepTimes[2] || '',
-    '第四步': S.stepTimes[3] || '', '第五步': S.stepTimes[4] || '',
+    '第四步': S.stepTimes[3] || '', '第五步': S.endedAt || '',
     '打卡时间': S.checkinAt || '', '结束时间': S.endedAt || '',
     '总时长毫秒': S.startedAt ? ((S.endedAt || Date.now()) - S.startedAt) : '',
     '离开次数': S.leaveCount, '离开总毫秒': S.leaveMs
@@ -109,8 +111,7 @@ function initMonitoring() {
 const STEPS = [
   { zh: '个人信息', it: 'Dati' },
   { zh: '前测', it: 'Pre-test' },
-  { zh: '试听', it: 'Ascolto' },
-  { zh: '哼鸣朗读', it: 'Humming' },
+  { zh: '听—哼—读', it: 'Ascolto–Humming' },
   { zh: '后测', it: 'Post-test' }
 ];
 
@@ -300,97 +301,114 @@ function toPre() {
   log('step_pre_enter', { '顺序': S.preWords.map((w) => w.id).join(',') });
 }
 
-/* ================= ③ 试听 ================= */
-function toDemo() {
+/* ================= ③ 训练：逐词「先听 N 次 → 紧接着听-哼-读 × 循环数」 ================= */
+function toTrain() {
   S.step = 2; renderProgress();
   startHumSession();
-  S.wi = 0; S.demoCount = 0;
-  renderDemo();
-  showScreen('screen-demo');
+  S.wi = 0;
+  renderWord();
+  showScreen('screen-train');
   stampStep(2);
-  log('step_demo_enter');
+  log('step_train_enter', { '顺序': S.words.map((w) => w.id).join(',') });
 }
 
-function renderDemo() {
+/* 载入第 S.wi 个词，回到本词的「熟悉」阶段 */
+function renderWord() {
   const w = S.words[S.wi];
-  $('demoPos').textContent = (S.wi + 1) + ' / ' + S.words.length;
-  $('demoSet').textContent = setLabel();
-  $('demoZw').textContent = w.text;
-  $('demoPy').textContent = w.pinyin;
-  $('demoIt').textContent = w.it;
+  const plays = S.config.demoPlays || 0;
+  S.cycle = 0;
   S.demoCount = 0;
-  $('demoNeed').textContent = S.config.demoPlays;
-  $('demoCount').textContent = '0';
-  $('btnPlay').disabled = false;
-  $('btnDemoNext').disabled = true;
-  $('btnDemoNext').textContent = (S.wi + 1 < S.words.length) ? '下一个词 / Avanti' : '进入哼鸣 / Inizia humming';
+  S.readTakes = 0;
+  S.phase = 'listen';
+  S.inFamiliar = plays > 0;
+
+  $('trPos').textContent = (S.wi + 1) + ' / ' + S.words.length;
+  $('trSet').textContent = setLabel();
+  $('trZw').textContent = w.text;
+  $('trPy').textContent = w.pinyin;
+  $('trIt').textContent = w.it;
+
+  $('takeBox').classList.add('hidden');
+  $('takeAudio').removeAttribute('src');
+  $('btnHum').textContent = '哼鸣 / Humming';
+  $('btnHum').classList.remove('rec-on');
+  $('btnRead').textContent = '朗读 / Lettura';
+  $('btnRead').classList.remove('rec-on');
+  $('famNeed').textContent = plays;
+
+  renderTrainPhase();
 }
 
-async function onPlay() {
-  if (S.busy) return;
+/* 按 S.inFamiliar / S.phase 刷新界面（唯一的状态出口） */
+function renderTrainPhase() {
+  const familiar = S.inFamiliar;
+  const w = S.words[S.wi];
+  $('familiarBox').classList.toggle('hidden', !familiar);
+  $('cycleBox').classList.toggle('hidden', familiar);
+
+  if (familiar) {
+    $('famCount').textContent = S.demoCount;
+    $('btnPlay').disabled = false;
+    $('trStep').textContent = '熟悉 ' + S.demoCount + ' / ' + S.config.demoPlays;
+    $('famHint').innerHTML = bi(
+      '本词第一阶段：请点播放 <b>' + S.config.demoPlays + ' 次</b>，听这个词的示范读音，感受声调的旋律和高低。' +
+      '听完 ' + S.config.demoPlays + ' 次后会立刻进入这个词的「听—哼—读」，不用换页。',
+      'Prima fase: premi play <b>' + S.config.demoPlays + ' volte</b> e ascolta il modello di questa parola. ' +
+      'Subito dopo si passa all\'esercizio «ascolto–humming–lettura» sulla stessa parola.'
+    );
+    return;
+  }
+
+  $('trStep').textContent = '第 ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' 循环';
+  $('btnListen').disabled = S.phase !== 'listen';
+  $('btnHum').disabled = S.phase !== 'hum';
+  $('btnRead').disabled = !(S.phase === 'read' && S.readTakes < 3);
+  $('btnCycNext').disabled = !(S.phase === 'read' && S.readTakes > 0);
+
+  const head = '第 ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' 循环 · ';
+  if (S.phase === 'listen') {
+    $('cycHint').innerHTML = bi(head + '① 点「听示范音」，把「' + w.text + '」再听一遍。',
+      'Ciclo ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' · ① Premi «Ascolta» per riascoltare la parola.');
+  } else if (S.phase === 'hum') {
+    $('cycHint').innerHTML = bi('② 点「哼鸣」开始，用 "m" 哼出这个词的声调旋律；哼完再点一次停止。',
+      '② Premi «Humming», canticchia la melodia del tono con "m"; premi di nuovo per fermare.');
+  } else {
+    $('cycHint').innerHTML = bi('③ 点「朗读」读出词语（最多 3 次，可回听）；录好后点最下面的按钮进入下一循环。',
+      '③ Premi «Lettura» (max 3 volte, puoi riascoltare); poi premi il pulsante in basso per il ciclo successivo.');
+  }
+}
+
+async function onFamiliarPlay() {
+  if (S.busy || !S.inFamiliar) return;
   S.busy = true;
   $('btnPlay').disabled = true;
   await playWord(S.words[S.wi]);
   S.demoCount++;
-  $('demoCount').textContent = S.demoCount;
-  log('demo_play', { '步骤': '试听', '词语': S.words[S.wi].text, '次数': S.demoCount });
-  if (S.demoCount >= S.config.demoPlays) {
-    $('btnDemoNext').disabled = false;
-    $('btnPlay').disabled = true;
+  log('familiar_play', { '步骤': '熟悉', '词语': S.words[S.wi].text, '次数': S.demoCount });
+  if (S.demoCount >= (S.config.demoPlays || 0)) {
+    /* 听满次数：紧接着进入这个词语的听—哼—读 */
+    S.inFamiliar = false;
+    S.phase = 'listen'; S.readTakes = 0;
+    log('familiar_done', { '步骤': '熟悉', '词语': S.words[S.wi].text });
+    renderTrainPhase();
+    toast('听完了，现在做这个词的「听—哼—读」/ Ora ascolto–humming–lettura');
   } else {
-    $('btnPlay').disabled = false;
+    renderTrainPhase();
   }
   S.busy = false;
 }
 
-function onDemoNext() {
-  log('demo_done', { '步骤': '试听', '词语': S.words[S.wi].text });
-  S.wi++;
-  if (S.wi >= S.words.length) { toCycle(); return; }
-  renderDemo();
-}
-
-/* ================= ④ 哼鸣与朗读 ================= */
-function toCycle() {
-  S.step = 3; renderProgress();
-  S.wi = 0; S.cycle = 0;
-  renderCycle();
-  showScreen('screen-cycle');
-  stampStep(3);
-  log('step_cycle_enter');
-}
-
-function renderCycle() {
-  const w = S.words[S.wi];
-  $('cycPos').textContent = (S.wi + 1) + ' / ' + S.words.length;
-  $('cycCycle').textContent = '第 ' + (S.cycle + 1) + ' / ' + S.config.cycles + ' 循环';
-  $('cycSet').textContent = setLabel();
-  $('cycZw').textContent = w.text;
-  $('cycPy').textContent = w.pinyin;
-  $('cycIt').textContent = w.it;
-  S.phase = 'listen'; S.readTakes = 0;
-  $('takeBox').classList.add('hidden');
-  $('takeAudio').removeAttribute('src');
-  $('btnListen').disabled = false;
-  $('btnListen').textContent = '听示范音 / Ascolta';
-  $('btnHum').disabled = true;
-  $('btnRead').disabled = true;
-  $('btnCycNext').disabled = true;
-  $('cycHint').innerHTML = bi('① 先点「听示范音」听一遍。② 然后点「哼鸣」开始哼，再点一次停止。③ 最后点「朗读」，最多录 3 次。',
-    '① Premi «Ascolta». ② Poi «Humming»: premi per iniziare e di nuovo per fermare. ③ Infine «Lettura», massimo 3 volte.');
-}
-
+/* ================= ③-b 循环内的三个动作 ================= */
 async function onListen() {
+  if (S.phase !== 'listen') return;
   $('btnListen').disabled = true;
   await playWord(S.words[S.wi]);
   log('listen_once', { '步骤': '哼鸣朗读', '词语': S.words[S.wi].text, '循环': S.cycle + 1 });
-  $('btnHum').disabled = false;
   S.phase = 'hum';
-  $('cycHint').innerHTML = bi('现在点「哼鸣」开始，用 "m" 的声音哼出这个声调的旋律，哼完再点一次停止。',
-    'Ora premi «Humming», canticchia la melodia del tono con "m", poi premi di nuovo per fermare.');
+  renderTrainPhase();
 }
 
-async function onHum() {
+function onHum() {
   if (S.phase !== 'hum') return;
   if (!isTaking()) {
     beginTake();
@@ -401,16 +419,14 @@ async function onHum() {
     endTake();
     $('btnHum').textContent = '哼鸣 / Humming';
     $('btnHum').classList.remove('rec-on');
-    $('btnHum').disabled = true;
     S.phase = 'read';
-    $('btnRead').disabled = false;
+    S.readTakes = 0;
     log('hum_done', { '步骤': '哼鸣', '词语': S.words[S.wi].text, '循环': S.cycle + 1 });
-    $('cycHint').innerHTML = bi('哼鸣已保存。现在点「朗读」把词读出来，最多可以录 3 次。',
-      'Humming salvato. Ora premi «Lettura» per leggere la parola, massimo 3 volte.');
+    renderTrainPhase();
   }
 }
 
-async function onRead() {
+function onRead() {
   if (S.phase !== 'read') return;
   if (S.readTakes >= 3) { toast('朗读最多录 3 次 / Massimo 3 volte'); return; }
   if (!isTaking()) {
@@ -424,9 +440,8 @@ async function onRead() {
     $('btnRead').classList.remove('rec-on');
     S.readTakes++;
     log('read_done', { '步骤': '朗读', '词语': S.words[S.wi].text, '循环': S.cycle + 1, '次数': S.readTakes });
-    $('btnCycNext').disabled = false;
     $('takeMeta').textContent = '已录 ' + S.readTakes + ' / 3 次，可以回听，也可以再录一次。 / ' + S.readTakes + ' di 3.';
-    if (S.readTakes >= 3) $('btnRead').disabled = true;
+    renderTrainPhase();
   }
 }
 
@@ -434,15 +449,24 @@ function onCycleNext() {
   log('cycle_done', { '步骤': '哼鸣朗读', '词语': S.words[S.wi].text, '循环': S.cycle + 1 });
   S.cycle++;
   if (S.cycle >= S.config.cycles) {
-    S.wi++; S.cycle = 0;
+    S.wi++;
     if (S.wi >= S.words.length) { toPost(); return; }
+    renderWord();
+    return;
   }
-  renderCycle();
+  S.phase = 'listen'; S.readTakes = 0;
+  $('takeBox').classList.add('hidden');
+  $('takeAudio').removeAttribute('src');
+  $('btnHum').textContent = '哼鸣 / Humming';
+  $('btnHum').classList.remove('rec-on');
+  $('btnRead').textContent = '朗读 / Lettura';
+  $('btnRead').classList.remove('rec-on');
+  renderTrainPhase();
 }
 
 /* ================= ⑤ 后测 ================= */
 async function toPost() {
-  S.step = 4; renderProgress();
+  S.step = 3; renderProgress();
   await stopHumSession();
   const f = H.fileName(S.name, S.group, S.setIndex, 'post');
   $('postFile').textContent = f;
@@ -575,9 +599,8 @@ async function boot() {
   }
 
   $('btnStart').onclick = onStart;
-  $('btnPreDone').onclick = () => { log('pre_done'); toDemo(); };
-  $('btnPlay').onclick = onPlay;
-  $('btnDemoNext').onclick = onDemoNext;
+  $('btnPreDone').onclick = () => { log('pre_done'); toTrain(); };
+  $('btnPlay').onclick = onFamiliarPlay;
   $('btnListen').onclick = onListen;
   $('btnHum').onclick = onHum;
   $('btnRead').onclick = onRead;
