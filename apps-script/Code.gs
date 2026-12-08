@@ -126,53 +126,63 @@ function initSheets() {
 }
 
 /* ---------- 日志 ---------- */
+// 前端可能用中文或英文字段名，两种都认
+function pick(o, keys) {
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k];
+  }
+  return '';
+}
+
 function appendLog(r) {
   var sh = getSub('行为日志', HEAD_LOG);
   appendByHeader(sh, {
-    '时间戳': r.ts || new Date().toISOString(),
-    '会话ID': r.session || '',
-    '姓名': r.name || '',
-    '日期': r.date || '',
-    '组别': r.group || '',
-    '套号': r.set || '',
-    '事件': r.event || '',
-    '步骤': r.step || '',
-    '词语': r.word || '',
-    '循环': r.cycle || '',
-    '次数': r.attempt || '',
-    '说明': r.detail || '',
-    '页面可见': r.visible || '',
-    '已用毫秒': r.elapsedMs || 0
+    '时间戳': pick(r, ['时间戳', 'ts', 'time']) || new Date().toISOString(),
+    '会话ID': pick(r, ['会话ID', 'sessionId', 'session']),
+    '姓名': pick(r, ['姓名', 'name']),
+    '日期': pick(r, ['日期', 'date']),
+    '组别': pick(r, ['组别', 'group']),
+    '套号': pick(r, ['套号', 'set']),
+    '事件': pick(r, ['事件', 'event']),
+    '步骤': pick(r, ['步骤', 'step']),
+    '词语': pick(r, ['词语', 'word']),
+    '循环': pick(r, ['循环', 'cycle']),
+    '次数': pick(r, ['次数', 'attempt']),
+    '说明': pick(r, ['说明', '顺序', 'detail']),
+    '页面可见': pick(r, ['页面可见', 'visible']),
+    '已用毫秒': pick(r, ['已用毫秒', 'elapsedMs'])
   });
 }
 
 function upsertSession(r) {
-  if (!r.sessionId) return;
+  var sessionId = pick(r, ['会话ID', 'sessionId', 'session']);
+  if (!sessionId) return;
   var sh = getSub('会话', HEAD_SESSION);
   var lastCol = Math.max(sh.getLastColumn(), 1);
   var data = sh.getDataRange().getValues();
   var rowIdx = -1;
   for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === String(r.sessionId)) { rowIdx = i + 1; break; }
+    if (String(data[i][0]) === String(sessionId)) { rowIdx = i + 1; break; }
   }
   var head = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (v) { return String(v).trim(); });
   var values = {
-    '会话ID': r.sessionId,
-    '姓名': r.name || '',
-    '日期': r.date || '',
-    '组别': r.group || '',
-    '套号': r.set || '',
-    '登录时间': r.loginTime || '',
-    '第一步': r.step1 || '',
-    '第二步': r.step2 || '',
-    '第三步': r.step3 || '',
-    '第四步': r.step4 || '',
-    '第五步': r.step5 || '',
-    '打卡时间': r.checkin || '',
-    '结束时间': r.endTime || '',
-    '总时长毫秒': r.totalMs || 0,
-    '离开次数': r.hiddenCount || 0,
-    '离开总毫秒': r.hiddenMs || 0
+    '会话ID': sessionId,
+    '姓名': pick(r, ['姓名', 'name']),
+    '日期': pick(r, ['日期', 'date']),
+    '组别': pick(r, ['组别', 'group']),
+    '套号': pick(r, ['套号', 'set']),
+    '登录时间': pick(r, ['登录时间', 'loginTime']),
+    '第一步': pick(r, ['第一步', 'step1']),
+    '第二步': pick(r, ['第二步', 'step2']),
+    '第三步': pick(r, ['第三步', 'step3']),
+    '第四步': pick(r, ['第四步', 'step4']),
+    '第五步': pick(r, ['第五步', 'step5']),
+    '打卡时间': pick(r, ['打卡时间', 'checkin']),
+    '结束时间': pick(r, ['结束时间', 'endTime']),
+    '总时长毫秒': pick(r, ['总时长毫秒', 'totalMs']),
+    '离开次数': pick(r, ['离开次数', 'hiddenCount']),
+    '离开总毫秒': pick(r, ['离开总毫秒', 'hiddenMs'])
   };
   var row = head.map(function (h) { return values[h] !== undefined ? values[h] : ''; });
   if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);

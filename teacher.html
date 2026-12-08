@@ -14,20 +14,33 @@
       <span class="brand-mark">师</span>
       <div>
         <div class="brand-zh">教师端 · 汉语哼鸣练习</div>
-        <div class="brand-it">Area docente · Esercizio di umoramento</div>
+        <div class="brand-it">Area docente · Esercizio di humming</div>
       </div>
     </div>
     <div class="top-right">
       <div id="connBadge" class="conn-badge">未连接 / Non connesso</div>
-      <a class="linkbtn" href="index.html">学生页面 / Pagina studente</a>
+      <a class="linkbtn" href="index.html" target="_blank" rel="noopener">学生页面 / Pagina studente</a>
     </div>
   </header>
 
   <main class="teacher-main">
+
+    <!-- 邮箱：永远可见 -->
+    <div class="card highlight">
+      <div class="bi-title">
+        <div class="zh">① 接收文件的邮箱（最重要）</div>
+        <div class="it">① Email che riceve i file (importante)</div>
+      </div>
+      <div class="field" style="margin-bottom:8px">
+        <input id="tEmail" type="email" placeholder="teacher@example.com" style="font-size:16px;padding:12px 14px">
+      </div>
+      <div class="tiny">填这个邮箱后，学生完成打卡时页面会显示它，学生把手机录的 Pre/Post 音频和系统下载的 Humming 音频、录像发到这里。改完记得点下面的"保存到 Google 表格"。</div>
+    </div>
+
     <div class="card">
       <div class="bi-title">
-        <div class="zh">连接 Google 表格</div>
-        <div class="it">Collegamento al foglio Google</div>
+        <div class="zh">② 连接 Google 表格</div>
+        <div class="it">② Collegamento al foglio Google</div>
       </div>
       <div class="field">
         <label><span class="zh">Apps Script Web 应用网址</span><span class="it">URL dell'app Web di Apps Script</span></label>
@@ -49,7 +62,7 @@
     <div class="tabs">
       <button class="tab on" data-tab="words">词语表 / Parole</button>
       <button class="tab" data-tab="sets">六套顺序 / Sei ordini</button>
-      <button class="tab" data-tab="settings">设置与链接 / Impostazioni e link</button>
+      <button class="tab" data-tab="settings">参数与链接 / Parametri e link</button>
     </div>
 
     <!-- 词语 -->
@@ -57,59 +70,68 @@
       <div class="card">
         <div class="bi-title"><div class="zh">词语表</div><div class="it">Elenco delle parole</div></div>
         <div class="notice subtle">
-          <div class="zh">编号用来做顺序；词语和拼音会显示给学生；图片和示范音填网址。改完记得点最下方"保存到 Google 表格"。</div>
-          <div class="it">L'ID definisce l'ordine; parola e pinyin sono mostrati allo studente; inserisci gli URL di immagine e audio. Dopo le modifiche clicca "Salva sul foglio Google".</div>
+          <div class="zh">编号用来做顺序；词语、拼音、意大利语会显示给学生。<b>示范音网址必须填</b>，否则页面会用浏览器自带的机器朗读顶替，音质不适合声调判断。</div>
+          <div class="it">L'ID definisce l'ordine; parola, pinyin e italiano sono mostrati allo studente. <b>L'URL dell'audio è obbligatorio</b>, altrimenti si usa la voce sintetica del browser.</div>
         </div>
+        <div id="audioWarn" class="warnbox hidden"></div>
         <div class="table-wrap">
           <table class="word-table">
-            <thead><tr><th>编号</th><th>词语</th><th>拼音</th><th>意大利语</th><th>图片网址</th><th>示范音网址</th></tr></thead>
+            <thead><tr><th>编号</th><th>词语</th><th>拼音</th><th>意大利语</th><th>示范音网址</th></tr></thead>
             <tbody id="wordRows"></tbody>
           </table>
         </div>
         <div class="row-btns"><button id="btnAddWord" class="btn">追加一行 / Aggiungi riga</button></div>
+      </div>
+
+      <div class="card">
+        <div class="bi-title"><div class="zh">测试套词表（4 词，试跑用）</div><div class="it">Parole del set di prova (4 parole)</div></div>
+        <div class="notice subtle">
+          <div class="zh">测试链接用这 4 个词，文件名里的批次写 TEST，不进入正式数据。</div>
+          <div class="it">Il link di prova usa queste 4 parole; nei nomi file il lotto è TEST.</div>
+        </div>
+        <div class="table-wrap">
+          <table class="word-table">
+            <thead><tr><th>编号</th><th>词语</th><th>拼音</th><th>意大利语</th><th>示范音网址</th></tr></thead>
+            <tbody id="testWordRows"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- 顺序 -->
     <section id="tab-sets" class="tabpane">
       <div class="card">
-        <div class="bi-title"><div class="zh">六套词语顺序</div><div class="it">Sei ordini delle parole</div></div>
+        <div class="bi-title"><div class="zh">六套词语顺序（每套三份：前测 / 训练 / 后测）</div><div class="it">Sei ordini (pre / training / post per set)</div></div>
         <div class="notice subtle">
-          <div class="zh">每套填一行编号（用逗号或空格分隔），也可以直接粘贴词语名。必须包含全部词语、且不重复。顺序要和 toneviz 训练系统里一致。</div>
-          <div class="it">Per ogni set inserisci una sequenza di ID (separati da virgola o spazio) oppure incolla direttamente le parole. Devono esserci tutte le parole, senza ripetizioni. L'ordine deve corrispondere a quello del sistema toneviz.</div>
+          <div class="zh"><b>每套有三份不同的顺序</b>，与《词语顺序表》第三节逐字一致：前测读第一行、训练（第 3–4 步逐词练习）读第二行、后测读第三行。填编号（逗号或空格分隔），也可以直接粘贴词语名。三行都必须包含全部 16 个词且不重复。奇数套配女声、偶数套配男声。</div>
+          <div class="it">Ogni set ha <b>tre ordini diversi</b> (pre / training / post), identici alla tabella degli ordini. Ogni riga deve contenere tutte le 16 parole senza ripetizioni.</div>
         </div>
         <div id="setEditors" class="set-editors"></div>
         <div class="row-btns">
-          <button id="btnFillNatural" class="btn">用编号原顺序填充空套 / Riempi con ordine naturale</button>
+          <button id="btnFillNatural" class="btn">用编号原顺序填充空白 / Riempi i campi vuoti</button>
+          <button id="btnResetOrders" class="btn">恢复默认六套 / Ripristina</button>
         </div>
         <details class="adv">
-          <summary><span class="zh">批量导入：一行一套，共 6 行</span><span class="it">Importazione: una riga per set, 6 righe</span></summary>
-          <div class="tiny zh">从 toneviz 复制六套顺序，每行一套，编号或词语都行；点导入后会填进上面六个框。</div>
-          <div class="tiny it">Incolla i sei ordini da toneviz, uno per riga (ID o parole).</div>
-          <textarea id="bulkOrders" rows="6" placeholder="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16&#10;3,7,11,2,9,..."></textarea>
-          <div class="row-btns"><button id="btnBulkImport" class="btn">导入到六套 / Importa</button></div>
+          <summary><span class="zh">批量导入：18 行（6 套 × 前测/训练/后测）或 6 行（只填训练）</span><span class="it">Importazione: 18 righe o 6 righe</span></summary>
+          <div class="tiny zh">粘 18 行，按 T1前测、T1训练、T1后测、T2前测… 的顺序依次填入；只粘 6 行则只填每套的训练顺序。编号或词语都行。</div>
+          <textarea id="bulkOrders" rows="8" placeholder="14,13,10,11,7,8,9,16,12,6,4,2,15,5,1,3&#10;1,8,11,16,9,15,5,4,6,3,13,7,10,12,2,14&#10;2,14,13,9,8,12,11,15,1,4,7,5,16,6,3,10&#10;…"></textarea>
+          <div class="row-btns"><button id="btnBulkImport" class="btn">导入 / Importa</button></div>
         </details>
       </div>
     </section>
 
-    <!-- 设置与链接 -->
+    <!-- 参数与链接 -->
     <section id="tab-settings" class="tabpane">
       <div class="card">
-        <div class="bi-title"><div class="zh">基本设置</div><div class="it">Impostazioni di base</div></div>
-        <div class="field">
-          <label><span class="zh">接收录像的邮箱</span><span class="it">Email per ricevere il video</span></label>
-          <input id="tEmail" type="email" placeholder="teacher@example.com">
-        </div>
+        <div class="bi-title"><div class="zh">练习参数</div><div class="it">Parametri dell'esercizio</div></div>
         <div class="grid2">
           <div class="field"><label><span class="zh">每词循环次数</span><span class="it">Cicli per parola</span></label><input id="tCycles" type="number" min="1" max="20" value="4"></div>
           <div class="field"><label><span class="zh">示范音播放次数</span><span class="it">Riproduzioni del modello</span></label><input id="tDemoPlays" type="number" min="1" max="20" value="4"></div>
         </div>
-        <details class="adv">
-          <summary><span class="zh">录音命名规则</span><span class="it">Regola di denominazione</span></summary>
-          <div class="tiny zh">可用变量：{编号} {姓名} {日期} {组别} {套号} {阶段} {词语} {词序} {循环} {次数} {时间}</div>
-          <div class="tiny it">Variabili: {id} {nome} {data} {gruppo} {set} {fase} {parola} {nparola} {ciclo} {tentativo} {ora}</div>
-          <input id="tRule" type="text">
-        </details>
+        <div class="notice subtle">
+          <div class="zh"><b>命名规则是固定的，不需要改：</b><br>前测：姓名_组别_T编号_Pre<br>后测：姓名_组别_T编号_Post<br>哼鸣：姓名_组别_Humming_T编号<br>录像：姓名_组别_T编号_Video<br>测试链接把 T编号 换成 TEST。</div>
+          <div class="it"><b>Nomi file fissi:</b> Nome_Gruppo_Tn_Pre / _Post / Nome_Gruppo_Humming_Tn / _Video. Nel set di prova Tn diventa TEST.</div>
+        </div>
         <div class="row-btns">
           <button id="btnSaveConfig" class="btn primary">保存到 Google 表格 / Salva</button>
           <button id="btnExport" class="btn">导出备份 JSON / Esporta</button>
@@ -118,12 +140,12 @@
       </div>
 
       <div class="card">
-        <div class="bi-title"><div class="zh">六个学生链接</div><div class="it">Sei link per gli studenti</div></div>
+        <div class="bi-title"><div class="zh">学生链接（6 套正式 + 1 套测试）</div><div class="it">Link studenti (6 set + 1 prova)</div></div>
         <div class="notice subtle">
-          <div class="zh">每套一个链接，学生打开后按该套顺序练习。链接里已经带好云端地址，学生不需要填写任何东西。</div>
-          <div class="it">Un link per set: lo studente apre il link e segue quell'ordine. L'indirizzo cloud è già incluso, lo studente non deve inserire nulla.</div>
+          <div class="zh">每套一个链接，学生打开后按该套顺序练习。链接里已带好云端地址，学生不需要填写任何东西。测试链接用来在正式实验前让一位学生完整试跑一遍。</div>
+          <div class="it">Un link per set: lo studente apre il link e segue quell'ordine. Il link di prova serve per una simulazione completa prima dell'esperimento.</div>
         </div>
-        <div class="row-btns"><button id="btnMakeLinks" class="btn primary">生成六个链接 / Genera i sei link</button></div>
+        <div class="row-btns"><button id="btnMakeLinks" class="btn primary">生成全部链接 / Genera i link</button></div>
         <div id="linkList" class="link-list"></div>
       </div>
     </section>

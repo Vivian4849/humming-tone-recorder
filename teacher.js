@@ -1,4 +1,4 @@
-/* 教师端逻辑：词语表、六套顺序、保存与链接生成 */
+/* 教师端逻辑：词语表、六套顺序、测试套、保存与链接生成 */
 (function () {
 'use strict';
 
@@ -13,7 +13,7 @@ const bi = (zh, it) => '<span class="zh">' + zh + '</span><span class="it">' + i
 
 function toast(msg, ms) {
   const el = $('toast'); el.textContent = msg; el.classList.remove('hidden');
-  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), ms || 3200);
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), ms || 3000);
 }
 
 /* ---------- 通信 ---------- */
@@ -40,87 +40,141 @@ function gasJsonp(params) {
   });
 }
 function setConn(state, text) {
-  const el = $('connBadge'); el.className = 'conn-badge' + (state ? ' ' + state : ''); el.innerHTML = text;
+  const el = $('connBadge');
+  el.className = 'conn-badge' + (state ? ' ' + state : '');
+  el.innerHTML = text;
 }
 
 /* ---------- 词语表 ---------- */
-function renderWords() {
-  $('wordRows').innerHTML = CFG.words.map((w, i) =>
-    '<tr data-i="' + i + '">' +
+function wordRow(w, i, prefix) {
+  return '<tr data-i="' + i + '">' +
     '<td><input class="w-id" type="number" value="' + w.id + '"></td>' +
     '<td><input class="w-text" type="text" value="' + esc(w.text) + '"></td>' +
     '<td><input class="w-pinyin" type="text" value="' + esc(w.pinyin) + '"></td>' +
     '<td><input class="w-it" type="text" value="' + esc(w.it) + '"></td>' +
-    '<td><input class="w-image" type="text" value="' + esc(w.image) + '" placeholder="https://…"></td>' +
-    '<td><input class="w-audio" type="text" value="' + esc(w.audio) + '" placeholder="https://…"></td>' +
-    '</tr>').join('');
+    '<td><input class="w-audio" type="text" value="' + esc(w.audio) + '" placeholder="https://... .mp3"></td>' +
+    '</tr>';
 }
-function collectWords() {
-  const rows = Array.from(document.querySelectorAll('#wordRows tr'));
+
+function renderWords() {
+  $('wordRows').innerHTML = CFG.words.map((w, i) => wordRow(w, i)).join('');
+  $('testWordRows').innerHTML = CFG.testWords.map((w, i) => wordRow(w, i, 't')).join('');
+  updateAudioWarn();
+}
+
+function updateAudioWarn() {
+  const miss = CFG.words.filter((w) => !w.audio).length;
+  const missT = CFG.testWords.filter((w) => !w.audio).length;
+  const el = $('audioWarn');
+  if (!miss && !missT) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  el.innerHTML = bi(
+    '还有 ' + miss + ' 个正式词、' + missT + ' 个测试词没有填示范音网址，学生页面会用浏览器机器朗读顶替（音质不适合声调判断）。',
+    'Mancano gli URL audio per ' + miss + ' parole e ' + missT + ' di prova: verrà usata la voce sintetica del browser.'
+  );
+}
+
+function collectWords(rowsId, target) {
+  const rows = Array.from(document.querySelectorAll('#' + rowsId + ' tr'));
   return rows.map((tr, i) => ({
     id: Number(tr.querySelector('.w-id').value) || (i + 1),
     text: tr.querySelector('.w-text').value.trim(),
     pinyin: tr.querySelector('.w-pinyin').value.trim(),
     it: tr.querySelector('.w-it').value.trim(),
-    image: tr.querySelector('.w-image').value.trim(),
+    image: (target && target[i] ? target[i].image : '') || '',
     audio: tr.querySelector('.w-audio').value.trim()
   })).filter((w) => w.text);
 }
 
-/* ---------- 六套顺序 ---------- */
+function refreshCfgFromInputs() {
+  CFG.words = collectWords('wordRows', CFG.words);
+  CFG.testWords = collectWords('testWordRows', CFG.testWords);
+  document.querySelectorAll('.set-editor').forEach((el, i) => {
+    const target = i === H.TEST_INDEX ? CFG.testSet : CFG.sets[i];
+    const words = i === H.TEST_INDEX ? CFG.testWords : CFG.words;
+    H.PHASES.forEach((p) => {
+      const inp = el.querySelector('.set-input[data-phase="' + p + '"]');
+      if (inp) target[p] = H.parseOrderText(inp.value, words);
+    });
+  });
+}
+
+/* ---------- 六套顺序（每套前测/训练/后测三份） ---------- */
 function renderSets() {
-  $('setEditors').innerHTML = CFG.sets.map((s, i) =>
-    '<div class="set-editor" data-i="' + i + '">' +
-    '<div class="set-head"><strong>第 ' + (i + 1) + ' 套</strong><span class="set-state" id="setState' + i + '"></span></div>' +
-    '<input class="set-input" type="text" value="' + esc(s.order.join(',')) + '" placeholder="例如：1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16">' +
-    '<div class="set-preview" id="setPreview' + i + '"></div>' +
-    '</div>').join('');
+  const items = CFG.sets.map((s, i) => ({ set: s, i: i }))
+    .concat([{ set: CFG.testSet, i: H.TEST_INDEX }]);
+  $('setEditors').innerHTML = items.map(({ set, i }) => {
+    const isTest = i === H.TEST_INDEX;
+    const label = isTest ? '测试 / TEST' : 'T' + (i + 1);
+    const voice = isTest ? '4 词试跑' : (set.voice === 'male' ? '男声 / voce maschile' : '女声 / voce femminile');
+    const rows = H.PHASES.map((p) =>
+      '<div class="ord-row">' +
+        '<span class="ord-label">' + H.PHASE_LABEL[p] + '</span>' +
+        '<input class="set-input" data-phase="' + p + '" type="text" value="' + esc((set[p] || []).join(',')) + '">' +
+        '<span class="ord-state">—</span>' +
+      '</div>').join('');
+    return '<div class="set-editor" data-i="' + i + '">' +
+      '<div class="set-head"><span><b>' + label + '</b> · ' + voice + '</span>' +
+      '<span class="set-state">—</span></div>' +
+      rows +
+      '<div class="set-preview"></div></div>';
+  }).join('');
   updateSetPreviews();
 }
-function refreshCfgFromInputs() {
-  CFG.words = collectWords();
-  CFG.sets = Array.from(document.querySelectorAll('.set-editor')).map((el, i) => ({
-    id: i + 1,
-    name: '第' + (i + 1) + '套',
-    order: H.parseOrderText(el.querySelector('.set-input').value, CFG.words)
-  }));
+
+function checkOrder(order, words) {
+  if (!order.length) return { ok: false, msg: '空 / vuoto' };
+  const invalid = order.filter((id) => !words.some((x) => x.id === id));
+  const seen = {}; const dup = [];
+  order.forEach((id) => { if (seen[id]) dup.push(id); seen[id] = 1; });
+  const missing = words.filter((x) => !seen[x.id]).map((x) => x.id);
+  if (invalid.length) return { ok: false, msg: '无效 ' + invalid.join(',') };
+  if (dup.length) return { ok: false, msg: '重复 ' + dup.join(',') };
+  if (missing.length) return { ok: false, msg: '缺 ' + missing.length + ' 个' };
+  return { ok: true };
 }
+
 function updateSetPreviews() {
-  const words = collectWords();
-  const byId = {};
-  words.forEach((w) => { byId[w.id] = w; });
-  Array.from(document.querySelectorAll('.set-editor')).forEach((el, i) => {
-    const order = H.parseOrderText(el.querySelector('.set-input').value, words);
-    const missing = words.filter((w) => !order.includes(w.id)).map((w) => w.id);
-    const dup = order.filter((id, idx) => order.indexOf(id) !== idx);
-    let state = '', cls = '';
-    if (!order.length) { state = '未设置 / Non impostato'; cls = 'bad'; }
-    else if (missing.length) { state = '缺 ' + missing.length + ' 个编号 / Mancano ' + missing.length; cls = 'bad'; }
-    else if (dup.length) { state = '有重复 / Duplicati'; cls = 'bad'; }
-    else if (order.length !== words.length) { state = '数量不符 / Numero errato'; cls = 'bad'; }
-    else { state = '完整 / Completo'; cls = 'ok'; }
-    const badge = $('setState' + i);
-    if (badge) { badge.textContent = state; badge.className = 'set-state ' + cls; }
-    const preview = $('setPreview' + i);
-    if (preview) {
-      const seq = order.map((id) => (byId[id] ? byId[id].text : '?' + id));
-      preview.innerHTML = seq.length ? bi('顺序：' + seq.join(' → '), 'Ordine: ' + seq.join(' → ')) : '';
-    }
+  document.querySelectorAll('.set-editor').forEach((el, i) => {
+    const words = i === H.TEST_INDEX ? CFG.testWords : CFG.words;
+    let badCount = 0;
+    let trainNames = [];
+
+    H.PHASES.forEach((p) => {
+      const inp = el.querySelector('.set-input[data-phase="' + p + '"]');
+      if (!inp) return;
+      const order = H.parseOrderText(inp.value, words);
+      const v = checkOrder(order, words);
+      const badge = el.querySelector('.ord-row .set-input[data-phase="' + p + '"]')
+        ? inp.parentElement.querySelector('.ord-state') : null;
+      if (badge) {
+        if (v.ok) { badge.className = 'ord-state ok'; badge.textContent = '完整 ' + order.length; }
+        else { badge.className = 'ord-state bad'; badge.textContent = v.msg; badCount++; }
+      }
+      if (p === 'train') {
+        trainNames = order.map((id) => { const w = words.find((x) => x.id === id); return w ? w.text : '?'; });
+      }
+    });
+
+    const badge = el.querySelector('.set-state');
+    if (badCount) { badge.className = 'set-state bad'; badge.textContent = badCount + ' 处不完整'; }
+    else { badge.className = 'set-state ok'; badge.textContent = '三种顺序都完整'; }
+
+    el.querySelector('.set-preview').innerHTML = '<span class="tiny">训练顺序：</span>' + trainNames.slice(0, 16).join(' · ');
   });
 }
 
 /* ---------- 设置 ---------- */
 function fillSettings() {
+  $('tGasUrl').value = GAS_URL;
   $('tEmail').value = CFG.email || '';
   $('tCycles').value = CFG.cycles;
   $('tDemoPlays').value = CFG.demoPlays;
-  $('tRule').value = CFG.rule;
 }
 function collectSettings() {
   CFG.email = $('tEmail').value.trim();
-  CFG.cycles = Math.max(1, Math.min(20, Number($('tCycles').value) || 4));
-  CFG.demoPlays = Math.max(1, Math.min(20, Number($('tDemoPlays').value) || 4));
-  CFG.rule = $('tRule').value.trim() || H.DEFAULT_RULE;
+  CFG.cycles = Math.max(1, Number($('tCycles').value) || 4);
+  CFG.demoPlays = Math.max(1, Number($('tDemoPlays').value) || 4);
 }
 
 /* ---------- 链接 ---------- */
@@ -129,15 +183,22 @@ function makeLinks() {
   collectSettings();
   CFG = H.normalizeConfig(CFG);
   if (!GAS_URL) {
-    $('linkList').innerHTML = '<div class="err">' + bi('请先填写并测试 Apps Script 网址，否则学生端读不到词表。', 'Inserisci e testa prima l\'URL di Apps Script.') + '</div>';
+    $('linkList').innerHTML = '<div class="err">' + bi('请先填写并测试 Apps Script 网址，否则学生端读不到词表。', 'Inserisci prima l\'URL di Apps Script.') + '</div>';
     return;
   }
   const base = location.origin + location.pathname.replace(/teacher\.html$/i, 'index.html');
-  $('linkList').innerHTML = CFG.sets.map((s, i) => {
-    const v = H.validateSet(CFG, i);
-    const url = base + '?api=' + encodeURIComponent(GAS_URL) + '&set=' + (i + 1);
-    const warn = v.ok ? '' : ' <span class="set-state bad">顺序未完成 / Ordine incompleto</span>';
-    return '<div class="link-row"><div class="link-label">第 ' + (i + 1) + ' 套 / Set ' + (i + 1) + warn + '</div>' +
+  const all = [0, 1, 2, 3, 4, 5, H.TEST_INDEX];
+  $('linkList').innerHTML = all.map((i) => {
+    const isTest = i === H.TEST_INDEX;
+    const vb = H.validateBlock(CFG, i);
+    const url = isTest
+      ? base + '?api=' + encodeURIComponent(GAS_URL) + '&order=test&set=test'
+      : base + '?api=' + encodeURIComponent(GAS_URL) + '&order=' + (i + 1);
+    const warn = vb.ok ? ''
+      : ' <span class="set-state bad">' + vb.bad.map((x) => H.PHASE_LABEL[x.phase] + ' ' + x.v.msg).join(' / ') + '</span>';
+    const label = isTest ? '测试 / TEST (4 词)' : 'T' + (i + 1) + ' · ' + (CFG.sets[i].voice === 'male' ? '男声' : '女声');
+    const n = H.setWords(CFG, i, 'train').length;
+    return '<div class="link-row"><div class="link-label">' + label + ' <span class="tiny">(' + n + ' 词)</span>' + warn + '</div>' +
       '<input class="link-input" readonly value="' + esc(url) + '">' +
       '<button class="btn copy-btn" data-url="' + esc(url) + '">复制 / Copia</button></div>';
   }).join('');
@@ -149,150 +210,187 @@ function makeLinks() {
   });
 }
 
-/* ---------- 事件 ---------- */
-document.querySelectorAll('.tab').forEach((t) => {
-  t.onclick = () => {
-    document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on'));
-    document.querySelectorAll('.tabpane').forEach((x) => x.classList.remove('active'));
-    t.classList.add('on');
-    $('tab-' + t.dataset.tab).classList.add('active');
-  };
-});
-
-$('wordRows').addEventListener('input', () => { updateSetPreviews(); });
-
-$('btnAddWord').onclick = () => {
-  CFG.words = collectWords();
-  const nextId = CFG.words.reduce((m, w) => Math.max(m, w.id), 0) + 1;
-  CFG.words.push({ id: nextId, text: '', pinyin: '', it: '', image: '', audio: '' });
-  renderWords();
-  updateSetPreviews();
-};
-
-$('setEditors').addEventListener('input', (e) => {
-  if (e.target.classList.contains('set-input')) updateSetPreviews();
-});
-
-$('btnFillNatural').onclick = () => {
-  const words = collectWords();
-  document.querySelectorAll('.set-editor').forEach((el, i) => {
-    const input = el.querySelector('.set-input');
-    if (!input.value.trim()) input.value = words.map((w) => w.id).join(',');
-  });
-  updateSetPreviews();
-  toast('已用编号原顺序填充空白的套 / Set vuoti riempiti con ordine naturale');
-};
-
-$('btnBulkImport').onclick = () => {
-  const words = collectWords();
-  const lines = $('bulkOrders').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) { toast('请先粘贴六行顺序 / Incolla prima le sei righe'); return; }
-  const editors = Array.from(document.querySelectorAll('.set-editor'));
-  lines.slice(0, 6).forEach((line, i) => {
-    const order = H.parseOrderText(line, words);
-    if (order.length && editors[i]) editors[i].querySelector('.set-input').value = order.join(',');
-  });
-  updateSetPreviews();
-  toast('已导入 ' + Math.min(lines.length, 6) + ' 套 / Importati ' + Math.min(lines.length, 6) + ' set');
-};
-
-$('btnTestConn').onclick = async () => {
-  const u = $('tGasUrl').value.trim();
-  if (!u) { $('tConnResult').innerHTML = bi('请先填写网址。', 'Inserisci prima l\'URL.'); return; }
-  GAS_URL = u; localStorage.setItem(GAS_KEY, u);
-  $('tConnResult').innerHTML = bi('测试中…', 'Test in corso…');
-  try {
-    const r = await gasJsonp({ action: 'ping' });
-    if (!r || !r.ok) throw new Error('bad');
-    setConn('ok', '已连接 / Connesso');
-    $('tConnResult').innerHTML = bi('连接成功。', 'Connessione riuscita.');
-  } catch (e) {
-    setConn('warn', '未连接 / Non connesso');
-    $('tConnResult').innerHTML = bi('连接失败：检查网址是否为"任何人可访问"的 Web 应用。', 'Connessione non riuscita: verifica che l\'app Web sia accessibile a "chiunque".');
-  }
-};
-
-$('btnInitSheet').onclick = async () => {
-  if (!GAS_URL) { toast('请先测试连接 / Prima testa la connessione'); return; }
-  await gasPost('init', {});
-  $('tConnResult').innerHTML = bi('已发送初始化请求：脚本会自动建好三个工作表，稍等几秒后到表格里确认。', 'Richiesta inviata: il foglio verrà creato automaticamente.');
-};
-
-$('btnLoadConfig').onclick = async () => {
-  if (!GAS_URL) { toast('请先测试连接 / Prima testa la connessione'); return; }
-  try {
-    const r = await gasJsonp({ action: 'getConfig' });
-    if (r && r.config && r.config.words) {
-      CFG = H.normalizeConfig(r.config);
-      renderWords(); renderSets(); fillSettings();
-      $('tConnResult').innerHTML = bi('已读取云端设置。', 'Impostazioni caricate dal cloud.');
-    } else {
-      $('tConnResult').innerHTML = bi('云端还没有保存过设置。', 'Nessuna impostazione salvata nel cloud.');
-    }
-  } catch (e) {
-    $('tConnResult').innerHTML = bi('读取失败。', 'Caricamento non riuscito.');
-  }
-};
-
-$('btnSaveConfig').onclick = async () => {
-  refreshCfgFromInputs();
-  collectSettings();
-  CFG = H.normalizeConfig(CFG);
-  const bad = CFG.sets.map((s, i) => H.validateSet(CFG, i)).filter((v) => !v.ok).length;
-  const r = await gasPost('saveConfig', { config: CFG, pass: $('tPass').value.trim() });
-  localStorage.setItem('humming_config_backup', JSON.stringify(CFG));
-  if (r.offline) {
-    $('tSaveResult').innerHTML = bi('未连接云端，只保存到了本机浏览器。', 'Senza cloud: salvato solo localmente.');
-    toast('未连接云端，仅保存本机 / Solo locale');
-    return;
-  }
-  $('tSaveResult').innerHTML = bi('正在回读校验…', 'Verifica in corso…');
-  setTimeout(async () => {
-    try {
-      const chk = await gasJsonp({ action: 'getConfig' });
-      const got = chk && chk.config && chk.config.words ? chk.config.words.length : 0;
-      const ok = got === CFG.words.length;
-      $('tSaveResult').innerHTML = bi(
-        (ok ? '已保存并校验通过：云端有 ' + got + ' 个词。' : '保存后回读到 ' + got + ' 个词，与本地 ' + CFG.words.length + ' 不一致，请再保存一次。') + (bad ? '（有 ' + bad + ' 套顺序还不完整）' : ''),
-        (ok ? 'Salvato e verificato: ' + got + ' parole nel cloud.' : 'Riletti ' + got + ' parole, attesi ' + CFG.words.length + '. Riprova a salvare.') + (bad ? ' (' + bad + ' set incompleti)' : '')
-      );
-    } catch (e) {
-      $('tSaveResult').innerHTML = bi('已发送保存请求，但回读失败（可能是网络或部署权限）。', 'Richiesta inviata, ma verifica non riuscita.');
-    }
-  }, 1500);
-};
-
-$('btnExport').onclick = () => {
-  refreshCfgFromInputs(); collectSettings();
-  const blob = new Blob([JSON.stringify(CFG, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'humming-config-' + new Date().toISOString().slice(0, 10) + '.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-};
-
-$('btnMakeLinks').onclick = makeLinks;
-
 /* ---------- 启动 ---------- */
 function boot() {
-  $('tGasUrl').value = GAS_URL;
-  const backup = localStorage.getItem('humming_config_backup');
-  if (backup) { try { CFG = H.normalizeConfig(JSON.parse(backup)); } catch (e) {} }
-  renderWords(); renderSets(); fillSettings();
-  if (GAS_URL) {
-    setConn('ok', '已连接 / Connesso');
-    if (!backup) {
-      gasJsonp({ action: 'getConfig' }).then((r) => {
-        if (r && r.config && r.config.words) {
-          CFG = H.normalizeConfig(r.config);
-          renderWords(); renderSets(); fillSettings();
-        }
-      }).catch(() => setConn('warn', '未连接 / Non connesso'));
+  fillSettings();
+  renderWords();
+  renderSets();
+
+  // tabs
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.onclick = () => {
+      document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
+      document.querySelectorAll('.tabpane').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + t.dataset.tab));
+    };
+  });
+
+  $('tGasUrl').onchange = () => {
+    GAS_URL = $('tGasUrl').value.trim();
+    try { localStorage.setItem(GAS_KEY, GAS_URL); } catch (e) {}
+  };
+  $('tEmail').oninput = () => { CFG.email = $('tEmail').value.trim(); };
+  $('tCycles').oninput = () => { CFG.cycles = Math.max(1, Number($('tCycles').value) || 4); };
+  $('tDemoPlays').oninput = () => { CFG.demoPlays = Math.max(1, Number($('tDemoPlays').value) || 4); };
+
+  $('btnAddWord').onclick = () => {
+    refreshCfgFromInputs();
+    CFG.words.push({ id: CFG.words.length + 1, text: '', pinyin: '', it: '', image: '', audio: '' });
+    renderWords();
+  };
+
+  $('wordRows').oninput = updateAudioWarn;
+  $('testWordRows').oninput = updateAudioWarn;
+  $('setEditors').oninput = updateSetPreviews;
+
+  $('btnFillNatural').onclick = () => {
+    refreshCfgFromInputs();
+    document.querySelectorAll('.set-editor').forEach((el, i) => {
+      const words = i === H.TEST_INDEX ? CFG.testWords : CFG.words;
+      el.querySelectorAll('.set-input').forEach((input) => {
+        if (input.value.trim()) return;
+        input.value = words.map((w) => w.id).join(',');
+      });
+    });
+    updateSetPreviews();
+    toast('已填充空白顺序 / Campi vuoti riempiti');
+  };
+
+  $('btnResetOrders').onclick = () => {
+    if (!confirm('确定把六套顺序恢复成《词语顺序表》里的默认值？/ Ripristinare gli ordini predefiniti?')) return;
+    const d = H.defaultConfig();
+    CFG.sets = d.sets;
+    CFG.testSet = d.testSet;
+    renderSets();
+    toast('已恢复默认 / Ripristinato');
+  };
+
+  $('btnBulkImport').onclick = () => {
+    refreshCfgFromInputs();
+    const lines = $('bulkOrders').value.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (!lines.length) { toast('请先粘贴顺序 / Incolla gli ordini'); return; }
+    const editors = Array.from(document.querySelectorAll('.set-editor'));
+    if (lines.length === 18) {
+      /* 18 行 = 6 套 × 3（前测/训练/后测，顺序固定） */
+      let k = 0;
+      editors.forEach((el) => {
+        H.PHASES.forEach((p) => {
+          el.querySelector('.set-input[data-phase="' + p + '"]').value = lines[k++] || '';
+        });
+      });
+      updateSetPreviews();
+      toast('已导入 18 行（每套前测/训练/后测）/ Importate 18 righe');
+      return;
     }
+    /* 其他情况：一行一套，只填训练顺序 */
+    editors.forEach((el, i) => {
+      if (i >= lines.length) return;
+      el.querySelector('.set-input[data-phase="train"]').value = lines[i];
+    });
+    updateSetPreviews();
+    toast('已导入 ' + lines.length + ' 行到训练顺序 / Importate ' + lines.length + ' righe (train)');
+  };
+
+  $('btnTestConn').onclick = async () => {
+    $('tGasUrl').onchange();
+    $('tConnResult').innerHTML = bi('正在连接…', 'Connessione…');
+    try {
+      const r = await gasJsonp({ action: 'ping' });
+      if (r && r.ok) {
+        setConn('ok', '已连接 / Connesso');
+        $('tConnResult').innerHTML = bi('连接成功，后端可用。', 'Connessione riuscita.');
+      } else {
+        setConn('warn', '异常 / Errore');
+        $('tConnResult').innerHTML = bi('返回异常：' + JSON.stringify(r), 'Risposta: ' + JSON.stringify(r));
+      }
+    } catch (e) {
+      setConn('warn', '未连接 / Non connesso');
+      $('tConnResult').innerHTML = bi('连不上。检查网址是否以 /exec 结尾、部署权限是否设为"任何人"。', 'Impossibile connettersi: controlla che l\'URL finisca con /exec e che l\'accesso sia "Chiunque".');
+    }
+  };
+
+  $('btnInitSheet').onclick = async () => {
+    await gasPost('init', {});
+    toast('已发送初始化请求 / Richiesta inviata');
+    $('tConnResult').innerHTML = bi('已请求初始化：去 Google 云端硬盘看是否出现"汉语哼鸣采集数据"表格。', 'Richiesta inviata: controlla il foglio "汉语哼鸣采集数据" su Drive.');
+  };
+
+  $('btnLoadConfig').onclick = async () => {
+    $('tGasUrl').onchange();
+    $('tConnResult').innerHTML = bi('正在读取云端设置…', 'Caricamento…');
+    try {
+      const r = await gasJsonp({ action: 'getConfig' });
+      if (r && r.config && r.config.words) {
+        CFG = H.normalizeConfig(r.config);
+        fillSettings(); renderWords(); renderSets();
+        setConn('ok', '已连接 / Connesso');
+        $('tConnResult').innerHTML = bi('已读取云端设置（' + CFG.words.length + ' 词 / ' + CFG.sets.length + ' 套）。', 'Impostazioni caricate.');
+      } else {
+        $('tConnResult').innerHTML = bi('云端还没有保存过设置，先用默认值。', 'Nessuna impostazione salvata: uso i valori predefiniti.');
+      }
+    } catch (e) {
+      $('tConnResult').innerHTML = bi('读取失败，可能是网址或权限问题。', 'Caricamento fallito.');
+    }
+  };
+
+  $('btnSaveConfig').onclick = async () => {
+    refreshCfgFromInputs();
+    collectSettings();
+    CFG = H.normalizeConfig(CFG);
+    const bad = [0, 1, 2, 3, 4, 5, H.TEST_INDEX].filter((i) => !H.validateBlock(CFG, i).ok).length;
+    $('tSaveResult').innerHTML = bi('正在保存…', 'Salvataggio…');
+    const r = await gasPost('saveConfig', { config: CFG, pass: $('tPass').value });
+    try { localStorage.setItem('humming_config_backup', JSON.stringify(CFG)); } catch (e) {}
+    if (r.offline) {
+      $('tSaveResult').innerHTML = bi('未连接云端，只存到了本机浏览器。', 'Solo locale: cloud non connesso.');
+      toast('仅保存本机 / Solo locale');
+      return;
+    }
+    // 回读校验
+    let verified = false;
+    try {
+      const back = await gasJsonp({ action: 'getConfig' });
+      if (back && back.config) {
+        const c = H.normalizeConfig(back.config);
+        verified = (c.email === CFG.email) &&
+          H.PHASES.every((p) => c.sets[0][p].join(',') === CFG.sets[0][p].join(','));
+      }
+    } catch (e) {}
+    $('tSaveResult').innerHTML = bi(
+      (verified ? '已保存并回读校验通过。' : '已提交（回读校验没成功，可能刚写入有延迟，刷新后再点"读取云端设置"确认）。') +
+      (bad ? '另有 ' + bad + ' 套顺序还不完整。' : ''),
+      verified ? 'Salvato e verificato.' : 'Inviato (verifica in sospeso).'
+    );
+    toast(verified ? '已保存并校验 / Salvato' : '已提交 / Inviato');
+  };
+
+  $('btnExport').onclick = () => {
+    refreshCfgFromInputs();
+    collectSettings();
+    const blob = new Blob([JSON.stringify(H.normalizeConfig(CFG), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'humming-config.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  };
+
+  $('btnMakeLinks').onclick = makeLinks;
+
+  // 启动时尝试读取云端
+  if (GAS_URL) {
+    gasJsonp({ action: 'getConfig' }).then((r) => {
+      if (r && r.config && r.config.words) {
+        CFG = H.normalizeConfig(r.config);
+        fillSettings(); renderWords(); renderSets();
+        setConn('ok', '已连接 / Connesso');
+      }
+    }).catch(() => setConn('warn', '未连接 / Non connesso'));
   } else {
     setConn('warn', '未连接 / Non connesso');
   }
 }
-boot();
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+
 })();
