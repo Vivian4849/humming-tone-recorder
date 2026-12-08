@@ -3,9 +3,11 @@
 'use strict';
 
 const H = window.HumConfig;
-const GAS_KEY = 'humming_gas_url';
+const GAS_KEY = 'humming_gas_url';            // 旧缓存，仅作最后兜底
+const GAS_KEY_OVERRIDE = 'humming_gas_url_override';  // 教师手动改过的地址
 let CFG = H.defaultConfig();
-let GAS_URL = localStorage.getItem(GAS_KEY) || H.DEFAULT_API || '';
+/* 内置地址优先，避免浏览器缓存里残留的旧部署地址把新地址顶掉 */
+let GAS_URL = H.DEFAULT_API || localStorage.getItem(GAS_KEY_OVERRIDE) || localStorage.getItem(GAS_KEY) || '';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -243,7 +245,10 @@ function boot() {
 
   $('tGasUrl').onchange = () => {
     GAS_URL = $('tGasUrl').value.trim();
-    try { localStorage.setItem(GAS_KEY, GAS_URL); } catch (e) {}
+    try {
+      localStorage.setItem(GAS_KEY_OVERRIDE, GAS_URL);
+      localStorage.removeItem(GAS_KEY);
+    } catch (e) {}
   };
   $('tEmail').oninput = () => { CFG.email = $('tEmail').value.trim(); };
   $('tCycles').oninput = () => { CFG.cycles = Math.max(1, Number($('tCycles').value) || 4); };

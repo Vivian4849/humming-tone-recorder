@@ -523,7 +523,8 @@ async function boot() {
   initMonitoring();
 
   const q = new URLSearchParams(location.search);
-  const api = q.get('api') || localStorage.getItem(GAS_KEY) || H.DEFAULT_API || '';
+  /* 链接里的 api 参数 > 内置地址 > 浏览器旧缓存（旧部署地址不能盖掉新地址） */
+  const api = q.get('api') || H.DEFAULT_API || localStorage.getItem(GAS_KEY) || '';
   if (api) { S.gasUrl = api; try { localStorage.setItem(GAS_KEY, api); } catch (e) {} }
 
   const setParam = String(q.get('set') || q.get('order') || '1').toLowerCase();
