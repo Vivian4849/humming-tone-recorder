@@ -1,17 +1,17 @@
 /* v8 素材与文案清单（所有外部素材只在这里登记，换素材不用改流程代码）
  * 路径约定：
- *   词语示范音  assets/audio/words/<编号>.mp3     测试套 t01–t04
- *   词语图片    assets/img/<编号>.png              缺省则显示虚线占位框
- *   指导语      assets/audio/vo/<键名>.mp3
+ *   词语示范音  assets/audio/words/<编号>.mp3|wav   测试套 t01–t04
+ *   词语图片    assets/img/<编号>.png                只用于「示范页」，缺省显示虚线占位框
+ *   指导语      assets/audio/vo/<键名>.mp3           缺文件时自动用浏览器中文朗读占位
  */
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8';
+  const VERSION = 'v8.2';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
-  /* 正式 16 词（拼音带声调；it 为意大利语释义，lang=zh 时隐藏） */
+  /* 正式 16 词（拼音带声调；it 为意大利语释义） */
   const WORDS = [
     { id: 1,  text: '飞机', pinyin: 'fēi jī',     it: 'aereo' },
     { id: 2,  text: '中国', pinyin: 'zhōng guó',  it: 'Cina' },
@@ -31,24 +31,24 @@
     { id: 16, text: '电视', pinyin: 'diàn shì',   it: 'televisione' }
   ];
 
-  /* 测试套 4 词（框架默认用它） */
+  /* 测试套 4 词（框架默认用它；示范音暂时沿用已录好的 4 条 wav） */
   const TEST_WORDS = [
-    { id: 1, text: '妈妈', pinyin: 'mā ma',  it: 'mamma',                    tag: 't01' },
-    { id: 2, text: '骑马', pinyin: 'qí mǎ',  it: 'cavalcare un cavallo',     tag: 't02' },
-    { id: 3, text: '马慢', pinyin: 'mǎ màn', it: 'il cavallo è lento',       tag: 't03' },
-    { id: 4, text: '骂马', pinyin: 'mà mǎ',  it: 'sgridare il cavallo',      tag: 't04' }
+    { id: 1, text: '妈妈', pinyin: 'mā ma',  it: 'mamma',                   tag: 't01', ext: '.wav' },
+    { id: 2, text: '骑马', pinyin: 'qí mǎ',  it: 'cavalcare un cavallo',    tag: 't02', ext: '.wav' },
+    { id: 3, text: '马慢', pinyin: 'mǎ màn', it: 'il cavallo è lento',      tag: 't03', ext: '.wav' },
+    { id: 4, text: '骂马', pinyin: 'mà mǎ',  it: 'sgridare il cavallo',     tag: 't04', ext: '.wav' }
   ];
 
-  function attach(list, prefix) {
+  function attach(list) {
     list.forEach((w) => {
       const k = w.tag || ('0' + w.id).slice(-2);
       w.img = 'assets/img/' + k + '.png';
-      w.audio = 'assets/audio/words/' + k + '.mp3';
+      w.audio = 'assets/audio/words/' + k + (w.ext || '.mp3');
     });
     return list;
   }
-  attach(WORDS, '');
-  attach(TEST_WORDS, '');
+  attach(WORDS);
+  attach(TEST_WORDS);
 
   /* 六套训练顺序（与《词语顺序表》Toneviz 一致；本版先用 T1 的 16 词顺序） */
   const ORDERS = [
@@ -60,7 +60,9 @@
     [13, 10, 8, 12, 3, 9, 5, 6, 2, 11, 14, 16, 7, 15, 4, 1]
   ];
 
-  /* 指导语：file 为真实素材路径，dur 为预计时长（秒，素材缺失时用它兜底推进流程） */
+  /* 语音指导语：file 为真实素材路径，dur 为预计时长（秒；素材缺失时用它兜底推进流程）
+   * 现在 vo/*.mp3 还没录，页面会自动用浏览器中文朗读 zh 字段顶替；
+   * 之后把意大利语录音按同名放进 assets/audio/vo/ 即可整体替换。 */
   const VO = {
     pre: {
       file: 'assets/audio/vo/pre.mp3', dur: 26,
@@ -74,7 +76,7 @@
     },
     intro: {
       file: 'assets/audio/vo/intro.mp3', dur: 38,
-      zh: '接下来我们将进行哼鸣和发音练习。在听到词语之后，你们会有 15 秒的时间进行声调的哼鸣，和 15 秒的发音；倒计时会显示在画面的右上方。倒计时结束之前，你们需要进行两次哼鸣和两次发音。每一轮我都会有单独的语音提示。在我说开始之前，请不要进行任何操作。',
+      zh: '接下来我们将进行哼鸣和发音练习。在听到词语之后，你们会有十五秒的时间进行声调的哼鸣，和十五秒的发音；倒计时会显示在画面的右上方。倒计时结束之前，你们需要进行两次哼鸣和两次发音。每一轮我都会有单独的语音提示。在我说开始之前，请不要进行任何操作。',
       it: 'Ora iniziamo l\'esercizio di humming e pronuncia: dopo aver ascoltato la parola avrai 15 secondi per il humming del tono e 15 secondi per la pronuncia. Il conto alla rovescia è in alto a destra. Prima che dica «iniziamo», non fare nulla.'
     },
     listen: {
@@ -111,7 +113,7 @@
     }
   };
 
-  /* 页面上需要显示的说明文字（语音之外的字幕） */
+  /* 页面上显示的说明文字（语音之外的字幕，全部中意双语） */
   const TEXT = {
     preInst: {
       zh: '请大家朗读下面的词语，用手机自带录音设备进行录音；完成之后将录音文件按照要求命名并保存在手机上。',
@@ -119,11 +121,11 @@
     },
     demoInst: {
       zh: '请收听这个词语的朗读示范音，你们将听到四次朗读。',
-      it: 'Ascolta il modello: lo sentirai quattro volte.'
+      it: 'Ascolta il modello di questa parola: lo sentirai quattro volte.'
     },
     introInst: {
-      zh: '在听到词语之后，你们会有 15 秒的时间进行哼鸣和 15 秒的发音；倒计时在右上方。每一轮都有单独的语音提示，在提示「开始」之前请不要操作。',
-      it: 'Dopo la parola: 15 secondi di humming e 15 di pronuncia; il conto alla rovescia è in alto a destra. Attendi il segnale vocale.'
+      zh: '在听到词语之后，你们会有 15 秒的时间进行哼鸣和 15 秒的发音；倒计时显示在右上方。每段都有单独的语音提示，提示结束才开始倒计时。',
+      it: 'Dopo la parola avrai 15 secondi per il humming e 15 per la pronuncia; il conto alla rovescia è in alto a destra. Ogni fase ha il suo segnale vocale: il conto parte solo dopo il segnale.'
     },
     postInst: {
       zh: '请大家朗读下面的词语，用手机自带录音设备进行录音；完成之后将录音文件按照要求命名并保存在手机上。',
@@ -131,14 +133,23 @@
     },
     finalInst: {
       zh: '训练已全部结束。请先点击完成打卡，然后下载系统录好的视频，重命名后连同前测、后测录音一起发到下面的邮箱。',
-      it: 'Allenamento terminato. Conferma la presenza, scarica il video registrato, rinominalo e invialo insieme alle registrazioni pre/post.'
+      it: 'Allenamento terminato. Conferma la presenza, scarica il video registrato, rinominalo e invialo insieme alle registrazioni pre e post.'
     },
-    hintListen: { zh: '先听一遍示范音，听完马上进入哼鸣。', it: 'Ascolta il modello, poi inizia il humming.' },
-    hintHum: { zh: '用 m 哼出这个词的声调旋律，只哼不出字。', it: 'Canticchia la melodia del tono con «m».' },
-    hintRead: { zh: '把词语清楚地读出来。', it: 'Pronuncia la parola in modo chiaro.' },
-    phaseListen: { zh: '请听示范音', it: 'Ascolta' },
-    phaseHum: { zh: '第{n}次哼鸣', it: 'Humming {n}' },
-    phaseRead: { zh: '第{n}次发音', it: 'Pronuncia {n}' }
+    hintListen: {
+      zh: '听完示范音，马上进入第一次哼鸣。',
+      it: 'Ascolta il modello: subito dopo inizia il primo humming.'
+    },
+    hintHum: {
+      zh: '用鼻子哼出这个词的声调旋律，只哼不出字。',
+      it: 'Produci la melodia del tono con il naso (a bocca chiusa), senza articolare la parola.'
+    },
+    hintRead: {
+      zh: '把这个词清楚地读出来。',
+      it: 'Pronuncia la parola in modo chiaro.'
+    },
+    phaseListen: { zh: '请听示范音', it: 'Ascolta il modello' },
+    phaseHum: { zh: '第{n}次哼鸣', it: 'Humming n. {n}' },
+    phaseRead: { zh: '第{n}次发音', it: 'Pronuncia n. {n}' }
   };
 
   /* ---------- 素材位清单（驱动「素材清单」面板 + 底栏提示） ---------- */
@@ -146,20 +157,21 @@
     const out = [];
     words.forEach((w) => {
       out.push({
-        type: '词语图片', path: w.img, use: '词「' + w.text + '」居中大图',
-        spec: 'PNG/透明底 · 正方形或 3:2 · 长边 ≥1200px', word: w.text, required: false
+        type: '示范页图片', path: w.img, use: '词「' + w.text + '」示范页居中大图（练习页不用图）',
+        spec: 'PNG · 透明底或纯白底 · 正方形或 3:2 · 长边 ≥1200px · 可选', word: w.text, required: false
       });
     });
     words.forEach((w) => {
       out.push({
-        type: '词语示范音', path: w.audio, use: '词「' + w.text + '」示范读音（示范 4 次 / 每次练习听 1 次）',
+        type: '词语示范音', path: w.audio, use: '词「' + w.text + '」示范读音（示范页 4 次 / 练习页听 1 次）',
         spec: 'MP3 44.1kHz 单声道 · 只念一遍 · 0.6–1.5 秒', word: w.text, required: true
       });
     });
     Object.keys(VO).forEach((k) => {
       out.push({
         type: '语音指导语', path: VO[k].file, use: '「' + VO[k].zh.slice(0, 16) + '…」',
-        spec: 'MP3 44.1kHz 单声道 · 语速稍慢 · 约 ' + VO[k].dur + ' 秒', key: k, required: true
+        spec: 'MP3 44.1kHz 单声道 · 语速稍慢 · 约 ' + VO[k].dur + ' 秒（缺文件时暂用中文朗读占位）',
+        key: k, required: true
       });
     });
     return out;
