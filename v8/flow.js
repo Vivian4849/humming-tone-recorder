@@ -3,7 +3,12 @@
  *   1) 每一步都有超时兜底：素材缺失/播放失败也不会卡住，只是"空转"过去；
  *   2) 状态只有一个出口（RUN 令牌），离开某段后旧的异步链立即作废；
  *   3) 所有页面内容按 1600×900 排好，永不产生滚动条；
- *   4) 指导语音频缺失时自动用浏览器中文朗读顶替（后期换成意大利语 mp3 即自动接管）。
+ *   4) 指导语音频缺失时自动用浏览器中文朗读顶替（后期换成真人录音即自动接管）。
+ *
+ * 每个词 12 段（与指导语编号一一对应）：
+ *   第 1–4 段  示范音 ×4（语音「请听第 N 次示范音」→ 词语朗读音频）
+ *   第 5–8 段  哼鸣 ×4（语音提示结束后才开始 15 秒倒计时）
+ *   第 9–12 段 发音 ×4
  */
 (function () {
 'use strict';
@@ -13,10 +18,12 @@ const $ = (id) => document.getElementById(id);
 const SEG = 15;                                   /* 每段哼鸣/发音的秒数 */
 const STAGE_W = 1600, STAGE_H = 900;
 
-/* 每个词 9 段：听 1 次 → 4×(哼、读) */
+/* 12 段：4 示范 + 4 哼 + 4 读 */
 const BEATS = (function () {
-  const a = [{ k: 'listen' }];
-  for (let i = 1; i <= 4; i++) { a.push({ k: 'hum', i: i }); a.push({ k: 'read', i: i }); }
+  const a = [];
+  for (let i = 1; i <= 4; i++) a.push({ k: 'demo', i: i });
+  for (let i = 1; i <= 4; i++) a.push({ k: 'hum', i: i });
+  for (let i = 1; i <= 4; i++) a.push({ k: 'read', i: i });
   return a;
 })();
 
@@ -25,6 +32,7 @@ const VQ = (Q.get('voice') || '').toLowerCase();
 const S = {
   set: (Q.get('set') || 'test').toLowerCase(),
   voice: (VQ === 'm' || VQ === 'f') ? VQ : '',   /* 留空则按套号自动决定（奇数套女声、偶数套男声） */
+  vlang: (Q.get('vo') || '').toLowerCase() === 'it' ? 'it' : 'zh',  /* 指导语语言：默认中文，?vo=it 切意大利语 */
   speed: Math.max(1, Number(Q.get('speed')) || 1),
   lang: Q.get('lang') === 'zh' ? 'zh' : 'both',
   debug: Q.get('debug') === '1',
@@ -67,6 +75,7 @@ function show(id, bare) {
 function hideTimer() { $('timer').classList.add('hidden'); $('timer').classList.remove('warn'); }
 function showTimer() { $('timer').classList.remove('hidden'); }
 function waitBadge(on) { $('prWait').classList.toggle('hidden', !on); }
+function reveal(el, on) { if (el) el.classList.toggle('hidden', !on); }
 
 /* ================= 双语文案 ================= */
 function setBi(el, obj, vars) {
@@ -85,16 +94,12 @@ function bi2(el, zh, it) {
   if (!el) return;
   el.innerHTML = String(zh) + (S.lang === 'both' && it ? '<small>' + it + '</small>' : '');
 }
-function biBtn(el, zh, it) {
-  if (!el) return;
-  el.innerHTML = String(zh) + (S.lang === 'both' && it ? '<small>' + it + '</small>' : '');
-}
 
 /* ================= 素材：预加载 + 播放 ================= */
 function preload() {
   const urls = [];
   S.words.forEach((w) => { const u = aud(w); if (u) urls.push(u); });
-  Object.keys(M.VO).forEach((k) => urls.push(M.VO[k].file));
+  Object.keys(M.VO).forEach((k) => urls.push(M.voFile(k, S.vlang)));
   urls.forEach((u) => {
     if (!u || ACACHE[u]) return;
     const a = new Audio();
@@ -161,14 +166,15 @@ function speak(text, dur, run) {
   });
 }
 
-/* 播一条指导语：有 mp3 就播 mp3，没有就用中文朗读 */
+/* 播一条指导语：有 mp3 就播 mp3，没有就用中文朗读；resolve 表示「这条提示已经结束」 */
 async function vo(key, run) {
   const v = M.VO[key];
   if (!v) return;
-  const played = await playUrl(v.file, v.dur, run);
+  const file = M.voFile(key, S.vlang);
+  const played = await playUrl(file, v.dur, run);
   if (run !== RUN) return;
   if (played) return;
-  markMissing(v.file);
+  markMissing(file);
   await speak(v.zh, v.dur, run);
 }
 
@@ -219,7 +225,8 @@ function toPre() {
   $('btnCopyPre').onclick = () => copy(M.fileName(S.name, S.group, S.set, 'pre'));
   renderGrid($('preGrid'), S.words);
   log('step_pre');
-  playUrl(M.VO.pre.file, M.VO.pre.dur, ++RUN).then((ok) => { if (!ok) { ASTAT[M.VO.pre.file] = 'err'; markMissing(M.VO.pre.file); speak(M.VO.pre.zh, M.VO.pre.dur, RUN); } });
+  const run = ++RUN;
+  vo('pre', run);
 }
 
 function toPost() {
@@ -229,38 +236,24 @@ function toPost() {
   $('btnCopyPost').onclick = () => copy(M.fileName(S.name, S.group, S.set, 'post'));
   renderGrid($('postGrid'), S.words);
   log('step_post');
-  playUrl(M.VO.post.file, M.VO.post.dur, ++RUN).then((ok) => { if (!ok) { ASTAT[M.VO.post.file] = 'err'; markMissing(M.VO.post.file); speak(M.VO.post.zh, M.VO.post.dur, RUN); } });
-}
-
-/* ================= 四次示范 ================= */
-async function toDemo() {
   const run = ++RUN;
-  const w = S.words[0];
-  show('s-demo');
-  setBi($('demoInst'), M.TEXT.demoInst);
-  txt($('demoWord'), w.text);
-  txt($('demoPy'), w.pinyin);
-  txt($('demoIt'), w.it || '');
-  txt($('demoN'), '1'); txt($('demoN2'), '1');
-  log('step_demo');
-  await vo('demo4', run); if (run !== RUN) return;
-  for (let i = 1; i <= 4; i++) {
-    txt($('demoN'), String(i)); txt($('demoN2'), String(i));
-    await playUrl(aud(w), 1.6, run); if (run !== RUN) return;
-    await wait(600, run); if (run !== RUN) return;
-  }
-  toIntro();
+  vo('post', run);
 }
 
-/* ================= 练习说明 ================= */
-async function toIntro() {
+/* ================= 训练说明页（三段图标：听 / 哼 / 读） =================
+ * 前测录音做完点「下一步」进入这里：播第 02 段指导语，播完才出现「下一步」按钮，
+ * 让学生有时间打开手机录音 APP。 */
+function toIntro() {
   const run = ++RUN;
   show('s-intro');
   setBi($('introInst'), M.TEXT.introInst);
+  setBi($('introNote'), M.TEXT.introNote);
+  reveal($('btnIntroGo'), false);
   log('step_intro');
-  await vo('intro', run); if (run !== RUN) return;
-  await wait(700, run); if (run !== RUN) return;
-  startTrain();
+  vo('intro', run).then(() => {
+    if (run !== RUN) return;
+    reveal($('btnIntroGo'), true);
+  });
 }
 
 /* ================= 练习主循环 ================= */
@@ -279,25 +272,21 @@ function renderBeat() {
   txt($('prPy'), w.pinyin);
   txt($('prIt'), w.it || '');
 
-  if (b.k === 'listen') {
-    bi2($('hdrPhase'), '听示范音', 'Ascolto del modello');
-    setBi($('prPhase'), M.TEXT.phaseListen);
+  if (b.k === 'demo') {
+    bi2($('hdrPhase'), '示范 ' + b.i + ' / 4', 'Modello ' + b.i + ' / 4');
+    setBi($('prPhase'), M.TEXT.phaseDemo, { n: b.i });
     setBi($('prHint'), M.TEXT.hintListen);
-    hideTimer();
-    waitBadge(true);
   } else if (b.k === 'hum') {
     bi2($('hdrPhase'), '哼鸣 ' + b.i + ' / 4', 'Humming ' + b.i + ' / 4');
     setBi($('prPhase'), M.TEXT.phaseHum, { n: b.i });
     setBi($('prHint'), M.TEXT.hintHum);
-    hideTimer();
-    waitBadge(true);
   } else {
     bi2($('hdrPhase'), '发音 ' + b.i + ' / 4', 'Pronuncia ' + b.i + ' / 4');
     setBi($('prPhase'), M.TEXT.phaseRead, { n: b.i });
     setBi($('prHint'), M.TEXT.hintRead);
-    hideTimer();
-    waitBadge(true);
   }
+  hideTimer();
+  waitBadge(true);
   renderDots();
 }
 
@@ -306,18 +295,20 @@ function renderDots() {
     '<i class="' + (i < S.bi ? 'done' : (i === S.bi ? 'now' : '')) + '"></i>').join('');
 }
 
-/* 一段的执行顺序：语音提示 → （听示范音段：再播词语示范音）/（哼鸣·发音段：倒计时）*/
+/* 一段的执行顺序：
+ *   示范段：语音「请听第 N 次示范音」→ 词语朗读音频
+ *   哼/读段：语音「请进行第 N 次哼鸣/发音」→ 15 秒倒计时 */
 async function runBeat() {
   const run = ++RUN;
   const b = BEATS[S.bi];
   renderBeat();
 
-  if (b.k === 'listen') {
-    await vo('listen', run); if (run !== RUN) return;
+  if (b.k === 'demo') {
+    await vo('demo' + b.i, run); if (run !== RUN) return;
     waitBadge(false);
     const w = S.words[S.wi];
     await playUrl(aud(w), 1.6, run); if (run !== RUN) return;
-    await wait(500, run); if (run !== RUN) return;
+    await wait(450, run); if (run !== RUN) return;
     S.beats++; advance();
     return;
   }
@@ -347,11 +338,14 @@ function onWordDone() {
   waitBadge(false);
   log('word_done');
   if (S.wi >= S.words.length - 1) { toTrainEnd(); return; }
-  /* 这一页只有中间一个按钮 */
   show('s-wordend', true);
+  reveal($('wordendBox'), false);
+  reveal($('wordendWait'), true);
   const run = ++RUN;
-  playUrl(M.VO.wordend.file, M.VO.wordend.dur, run).then((ok) => {
-    if (!ok) { ASTAT[M.VO.wordend.file] = 'err'; markMissing(M.VO.wordend.file); speak(M.VO.wordend.zh, M.VO.wordend.dur, RUN); }
+  vo('wordend', run).then(() => {
+    if (run !== RUN) return;
+    reveal($('wordendWait'), false);
+    reveal($('wordendBox'), true);
   });
 }
 
@@ -363,14 +357,27 @@ function nextWord() {
   runBeat();
 }
 
+/* 本词结束页的「试听」：按顺序演示一次 示范音 → 词语音频 → 第一次哼鸣 */
+async function trialSeq() {
+  const run = ++RUN;
+  const w = S.words[S.wi];
+  reveal($('wordendBox'), true);
+  await vo('demo1', run); if (run !== RUN) return;
+  await playUrl(aud(w), 1.6, run); if (run !== RUN) return;
+  await wait(400, run); if (run !== RUN) return;
+  await vo('hum1', run);
+}
+
 function toTrainEnd() {
   hideTimer();
   show('s-trainend', true);
-  const run = ++RUN;
-  playUrl(M.VO.trainend.file, M.VO.trainend.dur, run).then((ok) => {
-    if (!ok) { ASTAT[M.VO.trainend.file] = 'err'; markMissing(M.VO.trainend.file); speak(M.VO.trainend.zh, M.VO.trainend.dur, RUN); }
-  });
+  reveal($('btnTrainDone'), false);
   log('train_end');
+  const run = ++RUN;
+  vo('trainend', run).then(() => {
+    if (run !== RUN) return;
+    reveal($('btnTrainDone'), true);
+  });
 }
 
 /* ================= 完成页 ================= */
@@ -395,7 +402,7 @@ function toFinal() {
   txt($('finalId'), '会话 ID / ID sessione: ' + S.sid);
   log('step_final');
   const run = ++RUN;
-  /* 两条语音接力：①「下载视频 → 重命名 → 发邮件 → 点已完成打卡」 ②「本次训练结束，谢谢」 */
+  /* 两条语音接力：⑱「下载视频 → 重命名 → 发邮件 → 点已完成打卡」 ⑲「本次训练结束，谢谢」 */
   (async () => {
     await vo('final', run); if (run !== RUN) return;
     await wait(500, run); if (run !== RUN) return;
@@ -407,7 +414,7 @@ function onCheckin() {
   if (S.checked) return;
   S.checked = true;
   $('btnCheckin').disabled = true;
-  biBtn($('btnCheckin'), '打卡已记录', 'Presenza registrata');
+  bi2($('btnCheckin'), '打卡已记录', 'Presenza registrata');
   log('checkin');
   pushSession();
   stopVideo();
@@ -504,7 +511,8 @@ function boot() {
   fit();
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', () => setTimeout(fit, 200));
-  txt($('verTag'), M.VERSION + ' · ' + M.voiceName(S.voice) + ' ' + S.voice.toUpperCase());
+  txt($('verTag'), M.VERSION + ' · ' + M.voiceName(S.voice) + ' ' + S.voice.toUpperCase() +
+    ' · ' + (S.vlang === 'it' ? 'IT' : '中文'));
   S.words = M.wordsOf(S.set);
   $('inDate').value = new Date().toISOString().slice(0, 10);
   show('s-start');
@@ -512,8 +520,10 @@ function boot() {
   $('btnSkipBeat').onclick = () => { S.skips++; log('skip_beat'); advance(); };
 
   $('btnStart').onclick = onStart;
-  $('btnPreDone').onclick = () => { log('pre_done'); S.wi = 0; toDemo(); };
+  $('btnPreDone').onclick = () => { log('pre_done'); S.wi = 0; toIntro(); };
+  $('btnIntroGo').onclick = () => { log('intro_go'); startTrain(); };
   $('btnNextWord').onclick = nextWord;
+  $('btnTrial').onclick = trialSeq;
   $('btnTrainDone').onclick = () => { log('train_done'); toPost(); };
   $('btnPostDone').onclick = () => { log('post_done'); toFinal(); };
 
@@ -537,16 +547,16 @@ async function onStart() {
   S.sid = [name.replace(/\s/g, ''), group.replace(/\s/g, ''), M.setLabel(S.set), Date.now().toString(36)].join('_');
   S.startedAt = Date.now();
   $('btnStart').disabled = true;
-  biBtn($('btnStart'), '正在申请摄像头和麦克风…', 'Richiesta di accesso a microfono e videocamera…');
+  bi2($('btnStart'), '正在申请摄像头和麦克风…', 'Richiesta di accesso a microfono e videocamera…');
   try {
     await startMedia();
   } catch (e) {
     txt($('startErr'), '没有拿到摄像头/麦克风权限（' + (e && e.name) + '）。请允许权限后刷新页面。 / Permesso negato: consenti l\'accesso e ricarica la pagina.');
     $('btnStart').disabled = false;
-    biBtn($('btnStart'), '开始', 'Inizia');
+    bi2($('btnStart'), '开始', 'Inizia');
     return;
   }
-  biBtn($('btnStart'), '开始', 'Inizia');
+  bi2($('btnStart'), '开始', 'Inizia');
   pushSession();
   log('login');
   toPre();

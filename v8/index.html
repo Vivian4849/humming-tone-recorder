@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>汉语声调哼鸣训练 v8 · Allenamento di humming sui toni</title>
-<link rel="stylesheet" href="stage.css?v=84">
+<link rel="stylesheet" href="stage.css?v=85">
 </head>
 <body>
 <div id="shell">
@@ -63,34 +63,16 @@
         </div>
       </section>
 
-      <!-- ---------- ③ 四次示范（只放词语 + 带调拼音 + 意语释义，不放图片） ---------- -->
-      <section id="s-demo" class="screen">
-        <div class="kicker center">第二步 · 听示范（四次） <span class="dim">Passo 2 · Ascolto (quattro volte)</span></div>
-        <div id="demoInst" class="inst center narrow"></div>
-        <div class="wordstage">
-          <div id="demoWord" class="word"></div>
-          <div id="demoPy" class="pinyin"></div>
-          <div id="demoIt" class="itword"></div>
-        </div>
-        <div class="demo-count">第 <b id="demoN">1</b> / 4 次 <span class="dim">· Riproduzione <b id="demoN2">1</b> di 4</span></div>
+      <!-- ---------- ③ 练习说明（三段图标：听示范 → 哼旋律 → 正确声调发音） ---------- -->
+      <section id="s-intro" class="screen intro">
+        <div class="kicker center">第二步 · 练习说明 <span class="dim">Passo 2 · Istruzioni</span></div>
+        <img class="intro-img" src="assets/img/intro.jpg" alt="Ascolta la registrazione · Canticchia la melodia · Pronuncia la parola con il tono corretto">
+        <div id="introInst" class="inst center narrow"></div>
+        <div id="introNote" class="note center"></div>
+        <button id="btnIntroGo" class="btn big hidden">下一步：开始练习<small>Avanti: inizia l'allenamento</small></button>
       </section>
 
-      <!-- ---------- ④ 练习说明 ---------- -->
-      <section id="s-intro" class="screen">
-        <div class="panel-card">
-          <div class="kicker">第三步 · 练习说明 <span class="dim">Passo 3 · Istruzioni</span></div>
-          <div id="introInst" class="inst center"></div>
-          <div class="bullets">
-            <div class="bullet"><b>15 秒 · 哼鸣 <em>15 s · Humming</em></b><span>听到词语后，用鼻子哼出声调旋律<em>Dopo la parola, produci la melodia del tono con il naso</em></span></div>
-            <div class="bullet"><b>15 秒 · 发音 <em>15 s · Pronuncia</em></b><span>把词语清楚地读出来<em>Pronuncia la parola in modo chiaro</em></span></div>
-            <div class="bullet"><b>每个词 4 + 4 <em>4 + 4 per parola</em></b><span>哼鸣 4 次、发音 4 次，每段 15 秒<em>4 humming e 4 pronunce, 15 secondi ciascuno</em></span></div>
-            <div class="bullet"><b>等提示 <em>Attendi il segnale</em></b><span>每段都有语音提示，提示结束才开始倒计时<em>Ogni fase ha un segnale vocale: il conto parte dopo il segnale</em></span></div>
-          </div>
-          <div class="waiting">准备中… <span class="dim">Attendere il segnale</span></div>
-        </div>
-      </section>
-
-      <!-- ---------- ⑤ 练习页（只有词语 + 拼音 + 意语释义） ---------- -->
+      <!-- ---------- ④ 练习页（只有词语 + 拼音 + 意语释义） ---------- -->
       <section id="s-practice" class="screen">
         <div class="wordcol">
           <div id="prWord" class="word xl"></div>
@@ -105,16 +87,20 @@
         <div id="dots" class="dots"></div>
       </section>
 
-      <!-- ---------- ⑥ 本词结束：只有一个按钮 ---------- -->
+      <!-- ---------- ⑤ 本词结束：语音播完才出现按钮 ---------- -->
       <section id="s-wordend" class="screen bare">
-        <button id="btnNextWord" class="btn mega">下一个词<small>Prossima parola</small></button>
+        <div id="wordendWait" class="bigline fade">本词练习结束<small>Parola conclusa…</small></div>
+        <div id="wordendBox" class="bare-stack hidden">
+          <button id="btnNextWord" class="btn mega">下一个词<small>Prossima parola</small></button>
+          <button id="btnTrial" class="btn ghost">试听一次流程<small>Prova: ascolta il modello → primo humming</small></button>
+        </div>
       </section>
 
-      <!-- ---------- ⑦ 训练结束 ---------- -->
+      <!-- ---------- ⑥ 训练结束 ---------- -->
       <section id="s-trainend" class="screen bare">
         <div class="bare-stack">
           <div class="bigline">训练到此结束<small>Allenamento concluso</small></div>
-          <button id="btnTrainDone" class="btn mega">完成训练，进入下一步<small>Concludi e passa al passo successivo</small></button>
+          <button id="btnTrainDone" class="btn mega hidden">完成训练，进入下一步<small>Concludi e passa al passo successivo</small></button>
         </div>
       </section>
 
@@ -167,7 +153,7 @@
       <span class="ftr-right">
         <span id="recPill" class="rec-pill hidden"><span class="dot"></span>录像中 · Registrazione</span>
         <button id="btnSkipBeat" class="mini hidden">跳过本段 / Salta questa fase</button>
-        <span class="ver" id="verTag">v8.4</span>
+        <span class="ver" id="verTag">v8.5</span>
       </span>
     </footer>
 
@@ -176,7 +162,7 @@
   <div id="rotate" class="rotate hidden">建议把设备横过来使用<br><small>Ruota il dispositivo in orizzontale</small></div>
 </div>
 
-<script src="media.js?v=84"></script>
-<script src="flow.js?v=84"></script>
+<script src="media.js?v=85"></script>
+<script src="flow.js?v=85"></script>
 </body>
 </html>

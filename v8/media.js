@@ -2,13 +2,15 @@
  * 路径约定：
  *   词语示范音  女声 assets/audio/words/f/<编号>.mp3   男声 assets/audio/words/m/<编号>.mp3
  *               正式 01–16，测试 t01–t04（扩展名 .wav）
- *   指导语      assets/audio/vo/<键名>.mp3           缺文件时自动用浏览器中文朗读占位
+ *   指导语      assets/audio/vo/zh/<序号>_<键名>.mp3
+ *               assets/audio/vo/it/<序号>_<键名>.mp3      缺文件时自动用浏览器中文朗读占位
+ *               序号 01–19 与页面上的「第 N 段」一一对应（见 VO_SEG）
  * 套号与示范音性别：T1 / T3 / T5 = 女声(f)，T2 / T4 / T6 = 男声(m)
  */
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.4';
+  const VERSION = 'v8.5';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
@@ -80,63 +82,82 @@
     [13, 10, 8, 12, 3, 9, 5, 6, 2, 11, 14, 16, 7, 15, 4, 1]
   ];
 
-  /* 语音指导语：file 为真实素材路径，dur 为预计时长（秒；素材缺失时用它兜底推进流程）
-   * 现在 vo/*.mp3 还没录，页面会自动用浏览器中文朗读 zh 字段顶替；
-   * 之后把意大利语录音按同名放进 assets/audio/vo/ 即可整体替换。 */
-  const VO = {
-    pre: {
-      file: 'assets/audio/vo/pre.mp3', dur: 26,
-      zh: '请大家朗读下面的词语，用手机自带录音设备进行录音，完成之后将录音文件按照要求命名并保存在手机上。',
-      it: 'Leggi le parole qui sotto e registra con il registratore del telefono; poi salva il file con il nome indicato.'
-    },
-    demo4: {
-      file: 'assets/audio/vo/demo4.mp3', dur: 9,
-      zh: '请大家收听这个词语的朗读示范音，你们将听到四次朗读。',
-      it: 'Ascolta il modello di questa parola: lo sentirai quattro volte.'
-    },
-    intro: {
-      file: 'assets/audio/vo/intro.mp3', dur: 38,
-      zh: '接下来我们将进行哼鸣和发音练习。在听到词语之后，你们会有十五秒的时间进行声调的哼鸣，和十五秒的发音；倒计时会显示在画面的右上方。倒计时结束之前，你们需要进行两次哼鸣和两次发音。每一轮我都会有单独的语音提示。在我说开始之前，请不要进行任何操作。',
-      it: 'Ora iniziamo l\'esercizio di humming e pronuncia: dopo aver ascoltato la parola avrai 15 secondi per il humming del tono e 15 secondi per la pronuncia. Il conto alla rovescia è in alto a destra. Prima che dica «iniziamo», non fare nulla.'
-    },
-    listen: {
-      file: 'assets/audio/vo/listen.mp3', dur: 3,
-      zh: '请听示范音。', it: 'Ascolta il modello.'
-    },
-    hum1: { file: 'assets/audio/vo/hum1.mp3', dur: 3, zh: '请进行第一次哼鸣。', it: 'Primo humming.' },
-    hum2: { file: 'assets/audio/vo/hum2.mp3', dur: 3, zh: '请进行第二次哼鸣。', it: 'Secondo humming.' },
-    hum3: { file: 'assets/audio/vo/hum3.mp3', dur: 3, zh: '请进行第三次哼鸣。', it: 'Terzo humming.' },
-    hum4: { file: 'assets/audio/vo/hum4.mp3', dur: 3, zh: '请进行第四次哼鸣。', it: 'Quarto humming.' },
-    read1: { file: 'assets/audio/vo/read1.mp3', dur: 3, zh: '请进行第一次发音。', it: 'Prima pronuncia.' },
-    read2: { file: 'assets/audio/vo/read2.mp3', dur: 3, zh: '请进行第二次发音。', it: 'Seconda pronuncia.' },
-    read3: { file: 'assets/audio/vo/read3.mp3', dur: 3, zh: '请进行第三次发音。', it: 'Terza pronuncia.' },
-    read4: { file: 'assets/audio/vo/read4.mp3', dur: 3, zh: '请进行第四次发音。', it: 'Quarta pronuncia.' },
-    wordend: {
-      file: 'assets/audio/vo/wordend.mp3', dur: 7,
+  /* ---------------- 语音指导语（01–19，编号即页面上的「第 N 段」） ----------------
+   * n    : 段号，决定文件名前缀
+   * key  : 流程里的调用名
+   * dur  : 实测时长（秒），只作缺文件时的超时兜底
+   * sc   : 出现位置（给素材清单用）
+   */
+  const VO_SEG = [
+    { n: '01', key: 'pre',      dur: 19, sc: '前测页（每个被试 1 次）',
+      zh: '现在进行前测。请大家朗读屏幕上显示的词语，用手机自带的录音软件录音。录完之后，按照屏幕上显示的文件名重命名，保存在手机里。录好以后，点击屏幕下方的按钮，进入训练。',
+      it: 'Ora iniziamo il pre-test. Leggi ad alta voce le parole sullo schermo e registra con l\'app di registrazione del telefono. Al termine, rinomina il file con il nome indicato sullo schermo e salvalo sul telefono. Quando hai finito, premi il pulsante in basso per iniziare l\'allenamento.' },
+
+    { n: '02', key: 'intro',    dur: 35, sc: '训练说明页（三段图标）',
+      zh: '接下来我们将进行哼鸣和发音练习。听到词语之后，你们有十五秒的时间进行声调的哼鸣，然后有十五秒的时间进行发音；倒计时会显示在画面的右上方。每个词语需要哼鸣四次、发音四次，每一段开始之前都会有单独的语音提示。在我提示开始之前，请不要进行任何操作。现在请打开手机自带录音APP并全程保持录音状态，直到所有的训练结束。',
+      it: 'Ora iniziamo l\'esercizio di humming e di pronuncia. Dopo aver ascoltato la parola, avete quindici secondi per il humming del tono, poi quindici secondi per la pronuncia; il conto alla rovescia è in alto a destra. Per ogni parola farete quattro humming e quattro pronunce, e ogni fase è preceduta da un segnale vocale separato. Prima che io dia il via, non fate nulla. Ora aprite l\'app di registrazione del telefono e tenetela attiva fino alla fine dell\'allenamento.' },
+
+    { n: '03', key: 'demo1',    dur: 3,  sc: '每词第 1 段 · 示范音',
+      zh: '请听第一次示范音。', it: 'Ascolta il modello. Prima volta.' },
+    { n: '04', key: 'demo2',    dur: 3,  sc: '每词第 2 段 · 示范音',
+      zh: '请听第二次示范音。', it: 'Ascolta il modello. Seconda volta.' },
+    { n: '05', key: 'demo3',    dur: 3,  sc: '每词第 3 段 · 示范音',
+      zh: '请听第三次示范音。', it: 'Ascolta il modello. Terza volta.' },
+    { n: '06', key: 'demo4',    dur: 3,  sc: '每词第 4 段 · 示范音',
+      zh: '请听第四次示范音。', it: 'Ascolta il modello. Quarta volta.' },
+
+    { n: '07', key: 'hum1',     dur: 3,  sc: '每词第 5 段 · 哼鸣 1',
+      zh: '请进行第一次哼鸣。', it: 'Primo humming.' },
+    { n: '08', key: 'hum2',     dur: 3,  sc: '每词第 6 段 · 哼鸣 2',
+      zh: '请进行第二次哼鸣。', it: 'Secondo humming.' },
+    { n: '09', key: 'hum3',     dur: 3,  sc: '每词第 7 段 · 哼鸣 3',
+      zh: '请进行第三次哼鸣。', it: 'Terzo humming.' },
+    { n: '10', key: 'hum4',     dur: 3,  sc: '每词第 8 段 · 哼鸣 4',
+      zh: '请进行第四次哼鸣。', it: 'Quarto humming.' },
+
+    { n: '11', key: 'read1',    dur: 3,  sc: '每词第 9 段 · 发音 1',
+      zh: '请进行第一次发音。', it: 'Prima pronuncia.' },
+    { n: '12', key: 'read2',    dur: 3,  sc: '每词第 10 段 · 发音 2',
+      zh: '请进行第二次发音。', it: 'Seconda pronuncia.' },
+    { n: '13', key: 'read3',    dur: 3,  sc: '每词第 11 段 · 发音 3',
+      zh: '请进行第三次发音。', it: 'Terza pronuncia.' },
+    { n: '14', key: 'read4',    dur: 3,  sc: '每词第 12 段 · 发音 4',
+      zh: '请进行第四次发音。', it: 'Quarta pronuncia.' },
+
+    { n: '15', key: 'wordend',  dur: 6,  sc: '本词结束页（每个词 1 次）',
       zh: '本词练习结束，接下来请点击下一个词进行练习。',
-      it: 'Fine di questa parola: premi il pulsante per la parola successiva.'
-    },
-    trainend: {
-      file: 'assets/audio/vo/trainend.mp3', dur: 6,
+      it: 'Questa parola è terminata: premi il pulsante della prossima parola per continuare.' },
+
+    { n: '16', key: 'trainend', dur: 6,  sc: '训练结束页（每个被试 1 次）',
       zh: '训练到此结束，请大家点击完成训练，进入下一步。',
-      it: 'Allenamento concluso: premi «Concludi» per passare al passo successivo.'
-    },
-    post: {
-      file: 'assets/audio/vo/post.mp3', dur: 26,
-      zh: '请大家朗读下面的词语，用手机自带录音设备进行录音，完成之后将录音文件按照要求命名并保存在手机上。',
-      it: 'Leggi le parole qui sotto e registra con il registratore del telefono; poi salva il file con il nome indicato.'
-    },
-    final: {
-      file: 'assets/audio/vo/final.mp3', dur: 22,
-      zh: '训练已经全部结束。请点击页面上的下载视频按钮，把录制好的视频按照页面显示的文件名重新命名，然后连同前测、后测的录音一起发送到老师的邮箱。发送完成之后，请点击页面下方的已完成打卡按钮。',
-      it: 'L\'allenamento è finito. Premi «Scarica il video», rinomina il file video con il nome indicato nella pagina, poi invialo insieme alle registrazioni pre e post all\'email dell\'insegnante. Quando hai inviato, premi «Presenza confermata».'
-    },
-    end: {
-      file: 'assets/audio/vo/end.mp3', dur: 6,
+      it: 'L\'allenamento è concluso: premi il pulsante per passare al passo successivo.' },
+
+    { n: '17', key: 'post',     dur: 17, sc: '后测页（每个被试 1 次）',
+      zh: '现在进行后测。请大家朗读屏幕上显示的词语，用手机自带的录音软件录音，录完之后按照屏幕上显示的文件名重命名，保存在手机里，然后点击屏幕下方的按钮。',
+      it: 'Ora il post-test. Leggi le parole sullo schermo e registra con l\'app di registrazione del telefono; rinomina il file con il nome indicato, salvalo e poi premi il pulsante in basso.' },
+
+    { n: '18', key: 'final',    dur: 21, sc: '完成页 · 下载视频与打卡',
+      zh: '训练已经全部结束。请点击页面上的下载视频按钮，把录制好的视频按照页面显示的文件名重新命名，然后连同前测、后测的录音一起发送到老师的邮箱。全部完成之后，请点击页面下方的已完成打卡按钮。',
+      it: 'L\'allenamento è finito. Premi il pulsante per scaricare il video, rinomina il file con il nome indicato nella pagina, poi invialo insieme alle registrazioni del pre-test e del post-test all\'email dell\'insegnante. Quando hai finito, premi il pulsante di conferma presenza.' },
+
+    { n: '19', key: 'end',      dur: 7,  sc: '完成页 · 结束语',
       zh: '本次训练到此全部结束，大家可以关闭系统。谢谢大家！',
-      it: 'La sessione è terminata: puoi chiudere la pagina. Grazie!'
-    }
-  };
+      it: 'La sessione è terminata: puoi chiudere la pagina. Grazie!' }
+  ];
+
+  /* 目录里的语言子目录：zh=中文（当前默认）/ it=意大利语 */
+  const VO_LANGS = ['zh', 'it'];
+  const VO = {};
+  VO_SEG.forEach((s) => {
+    VO[s.key] = {
+      n: s.n, key: s.key, dur: s.dur, sc: s.sc, zh: s.zh, it: s.it,
+      file: 'assets/audio/vo/zh/' + s.n + '_' + s.key + '.mp3',
+      files: {
+        zh: 'assets/audio/vo/zh/' + s.n + '_' + s.key + '.mp3',
+        it: 'assets/audio/vo/it/' + s.n + '_' + s.key + '.mp3'
+      }
+    };
+  });
 
   /* 页面上显示的说明文字（语音之外的字幕，全部中意双语） */
   const TEXT = {
@@ -144,13 +165,21 @@
       zh: '请大家朗读下面的词语，用手机自带录音设备进行录音；完成之后将录音文件按照要求命名并保存在手机上。',
       it: 'Leggi ad alta voce le parole, registra con il telefono e salva il file con il nome indicato.'
     },
-    demoInst: {
-      zh: '请收听这个词语的朗读示范音，你们将听到四次朗读。',
-      it: 'Ascolta il modello di questa parola: lo sentirai quattro volte.'
-    },
     introInst: {
-      zh: '在听到词语之后，你们会有 15 秒的时间进行哼鸣和 15 秒的发音；倒计时显示在右上方。每段都有单独的语音提示，提示结束才开始倒计时。',
-      it: 'Dopo la parola avrai 15 secondi per il humming e 15 per la pronuncia; il conto alla rovescia è in alto a destra. Ogni fase ha il suo segnale vocale: il conto parte solo dopo il segnale.'
+      zh: '接下来是哼鸣与发音练习：听到词语后，先用 15 秒哼鸣声调，再用 15 秒发音；每个词哼鸣 4 次、发音 4 次。',
+      it: 'Ora l\'esercizio di humming e pronuncia: dopo la parola, 15 secondi di humming e poi 15 secondi di pronuncia; 4 humming e 4 pronunce per ogni parola.'
+    },
+    introNote: {
+      zh: '请打开手机自带的录音 APP，从此刻起全程保持录音，直到训练结束。',
+      it: 'Apri l\'app di registrazione del telefono e lasciala attiva da adesso fino alla fine dell\'allenamento.'
+    },
+    wordendHint: {
+      zh: '本词练习结束，请点击「下一个词」继续。',
+      it: 'Parola conclusa: premi «Prossima parola» per continuare.'
+    },
+    trialBtn: {
+      zh: '试听一次流程',
+      it: 'Prova: ascolta il modello → primo humming'
     },
     postInst: {
       zh: '请大家朗读下面的词语，用手机自带录音设备进行录音；完成之后将录音文件按照要求命名并保存在手机上。',
@@ -161,8 +190,8 @@
       it: 'Allenamento terminato. Segui questi tre passi: ① scarica il video ② rinominalo e invialo con le registrazioni pre e post ③ premi «Presenza confermata».'
     },
     hintListen: {
-      zh: '听完示范音，马上进入第一次哼鸣。',
-      it: 'Ascolta il modello: subito dopo inizia il primo humming.'
+      zh: '只听，不动口；示范音放完自动进入下一次。',
+      it: 'Solo ascolto: non parlare. Dopo il modello si passa al successivo.'
     },
     hintHum: {
       zh: '用鼻子哼出这个词的声调旋律，只哼不出字。',
@@ -172,13 +201,19 @@
       zh: '把这个词清楚地读出来。',
       it: 'Pronuncia la parola in modo chiaro.'
     },
-    phaseListen: { zh: '请听示范音', it: 'Ascolta il modello' },
+    phaseDemo: { zh: '第{n}次示范音', it: 'Modello n. {n}' },
     phaseHum: { zh: '第{n}次哼鸣', it: 'Humming n. {n}' },
     phaseRead: { zh: '第{n}次发音', it: 'Pronuncia n. {n}' }
   };
 
   global.V8Media = {
-    VERSION, API, EMAIL, WORDS, TEST_WORDS, ORDERS, VO, TEXT, VOICE_OF_SET, noTone,
+    VERSION, API, EMAIL, WORDS, TEST_WORDS, ORDERS, VO, VO_SEG, VO_LANGS, TEXT, VOICE_OF_SET, noTone,
+    /* 取某条指导语在指定语言下的文件路径 */
+    voFile(key, lang) {
+      const v = VO[key];
+      if (!v) return '';
+      return v.files[lang === 'it' ? 'it' : 'zh'];
+    },
     /* set: 'test' | 1..6 */
     wordsOf(set) {
       if (String(set) === 'test') return TEST_WORDS.slice();

@@ -145,6 +145,16 @@ h1{margin:0;font-size:44px;letter-spacing:1px}
 .bullet span em{display:block;font-size:15px;color:#8b9cb5;margin-top:3px}
 .waiting{text-align:center;font-size:22px;color:var(--muted);margin-top:8px}
 
+/* ---------- 练习说明页：三图标配图（听示范 / 哼旋律 / 正确声调发音） ---------- */
+#s-intro{justify-content:center;gap:16px}
+.intro-img{display:block;max-width:1180px;max-height:430px;width:auto;height:auto;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 12px 34px rgba(20,40,80,.10)}
+.note{font-size:20px;line-height:1.5;color:#7d5c10;background:var(--amber-soft);border:1px solid #f2e2b6;border-radius:14px;padding:8px 26px;text-align:center;max-width:1180px}
+.note .it{display:block;font-size:15px;color:#9c8449;margin-top:3px}
+.btn.ghost{background:#fff;color:#5d7290;border-color:#cfdcee;font-size:20px;padding:10px 30px}
+.btn.ghost:hover{color:var(--blue);border-color:var(--blue)}
+.fade{animation:fadein .35s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
 /* ---------- 最后页 ---------- */
 .final-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .fcard{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fbfdff;display:flex;flex-direction:column;gap:8px}
