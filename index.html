@@ -3,260 +3,166 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>汉语哼鸣语音练习 / Esercizio di humming in cinese</title>
-<link rel="stylesheet" href="styles.css?v=7">
+<title>汉语声调哼鸣训练 v8 · Allenamento di humming sui toni</title>
+<link rel="stylesheet" href="stage.css?v=85">
 </head>
 <body>
-<div id="app">
-  <div id="errBar" class="errbar hidden"></div>
+<div id="shell">
+  <div id="stage">
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">声</span>
-      <div>
-        <div class="brand-zh">汉语哼鸣语音练习</div>
-        <div class="brand-it">Esercizio di humming in cinese</div>
+    <!-- ============ 顶栏：左上进度 / 右上倒计时 ============ -->
+    <header id="hdr">
+      <div class="hdr-left">
+        <span id="wordPos" class="pill">词 1 / 4<small>Parola 1 / 4</small></span>
+        <span id="hdrPhase" class="pill soft">—</span>
       </div>
-    </div>
-    <div class="top-right">
-      <div id="setBadge" class="set-badge hidden"></div>
-      <div id="recBadge" class="rec-badge hidden"><span class="rec-dot"></span><span>录制中 / In registrazione</span></div>
-      <div id="connBadge" class="conn-badge">未连接 / Non connesso</div>
-    </div>
-  </header>
+      <div class="hdr-right">
+        <div id="timer" class="timer hidden">
+          <div class="timer-num"><span id="timerNum">15</span><small>s</small></div>
+          <div class="timer-bar"><i id="timerFill"></i></div>
+        </div>
+      </div>
+    </header>
 
-  <div class="progress-wrap">
-    <div id="progress" class="progress"><i></i></div>
-    <div id="progressLabels" class="progress-labels"></div>
+    <main id="screens">
+
+      <!-- ---------- ① 开始 ---------- -->
+      <section id="s-start" class="screen active">
+        <div class="panel-card">
+          <div class="kicker">汉语声调哼鸣训练 · v8 <span class="dim">Allenamento di humming sui toni del cinese</span></div>
+          <h1>开始前请填写</h1>
+          <p class="sub">Compila i tuoi dati prima di iniziare</p>
+          <div class="form-row">
+            <label>姓名 <small>Nome e cognome</small><input id="inName" type="text" autocomplete="off" placeholder="es. Maria Rossi"></label>
+            <label>组别 <small>Gruppo</small><input id="inGroup" type="text" autocomplete="off" list="groups" placeholder="es. Gruppo A">
+              <datalist id="groups"><option value="Gruppo A"></option><option value="Gruppo B"></option></datalist>
+            </label>
+            <label>日期 <small>Data</small><input id="inDate" type="date"></label>
+          </div>
+          <ul class="tips">
+            <li>请戴上耳机；页面需要摄像头与麦克风权限（全程录像）。<em>Indossa le cuffie. Il browser chiederà il permesso per microfono e videocamera (l'intera sessione viene registrata).</em></li>
+            <li>准备一部手机，用手机自带录音机做前测/后测的朗读录音。<em>Prepara uno smartphone: userai il registratore del telefono per le registrazioni pre e post test.</em></li>
+            <li>整个练习约 40–50 分钟，中途不要关闭页面。<em>La sessione dura circa 40–50 minuti: non chiudere la pagina.</em></li>
+          </ul>
+          <button id="btnStart" class="btn big">开始<small>Inizia</small></button>
+          <div id="startErr" class="err"></div>
+        </div>
+      </section>
+
+      <!-- ---------- ② 前测 ---------- -->
+      <section id="s-pre" class="screen">
+        <div class="panel-card wide">
+          <div class="kicker">第一步 · 前测 <span class="dim">Passo 1 · Pre-test</span></div>
+          <div id="preInst" class="inst"></div>
+          <div class="rule">
+            <span>录音文件命名为 <em>Nome del file audio</em>：<b id="preFile">—</b></span>
+            <button id="btnCopyPre" class="btn tiny">复制文件名<small>Copia nome</small></button>
+          </div>
+          <div id="preGrid" class="wgrid"></div>
+          <button id="btnPreDone" class="btn big">我已完成前测，下一步<small>Pre-test completato · Avanti</small></button>
+        </div>
+      </section>
+
+      <!-- ---------- ③ 练习说明（三段图标：听示范 → 哼旋律 → 正确声调发音） ---------- -->
+      <section id="s-intro" class="screen intro">
+        <div class="kicker center">第二步 · 练习说明 <span class="dim">Passo 2 · Istruzioni</span></div>
+        <img class="intro-img" src="assets/img/intro.jpg" alt="Ascolta la registrazione · Canticchia la melodia · Pronuncia la parola con il tono corretto">
+        <div id="introInst" class="inst center narrow"></div>
+        <div id="introNote" class="note center"></div>
+        <button id="btnIntroGo" class="btn big hidden">下一步：开始练习<small>Avanti: inizia l'allenamento</small></button>
+      </section>
+
+      <!-- ---------- ④ 练习页（只有词语 + 拼音 + 意语释义） ---------- -->
+      <section id="s-practice" class="screen">
+        <div class="wordcol">
+          <div id="prWord" class="word xl"></div>
+          <div id="prPy" class="pinyin big"></div>
+          <div id="prIt" class="itword"></div>
+        </div>
+        <div class="phase-box">
+          <div id="prPhase" class="phase">请听示范音</div>
+          <div id="prHint" class="hint"></div>
+          <div id="prWait" class="waitbadge">请听提示<small>In ascolto del segnale vocale</small></div>
+        </div>
+        <div id="dots" class="dots"></div>
+      </section>
+
+      <!-- ---------- ⑤ 本词结束：语音播完才出现按钮 ---------- -->
+      <section id="s-wordend" class="screen bare">
+        <div id="wordendWait" class="bigline fade">本词练习结束<small>Parola conclusa…</small></div>
+        <div id="wordendBox" class="bare-stack hidden">
+          <button id="btnNextWord" class="btn mega">下一个词<small>Prossima parola</small></button>
+          <button id="btnTrial" class="btn ghost">试听一次流程<small>Prova: ascolta il modello → primo humming</small></button>
+        </div>
+      </section>
+
+      <!-- ---------- ⑥ 训练结束 ---------- -->
+      <section id="s-trainend" class="screen bare">
+        <div class="bare-stack">
+          <div class="bigline">训练到此结束<small>Allenamento concluso</small></div>
+          <button id="btnTrainDone" class="btn mega hidden">完成训练，进入下一步<small>Concludi e passa al passo successivo</small></button>
+        </div>
+      </section>
+
+      <!-- ---------- ⑧ 后测 ---------- -->
+      <section id="s-post" class="screen">
+        <div class="panel-card wide">
+          <div class="kicker">第四步 · 后测 <span class="dim">Passo 4 · Post-test</span></div>
+          <div id="postInst" class="inst"></div>
+          <div class="rule">
+            <span>录音文件命名为 <em>Nome del file audio</em>：<b id="postFile">—</b></span>
+            <button id="btnCopyPost" class="btn tiny">复制文件名<small>Copia nome</small></button>
+          </div>
+          <div id="postGrid" class="wgrid"></div>
+          <button id="btnPostDone" class="btn big">我已完成后测<small>Post-test completato</small></button>
+        </div>
+      </section>
+
+      <!-- ---------- ⑨ 最后：打卡 + 视频 + 邮箱 ---------- -->
+      <section id="s-final" class="screen">
+        <div class="panel-card wide">
+          <div class="kicker">第五步 · 完成 <span class="dim">Passo 5 · Fine</span></div>
+          <div id="finalInst" class="inst"></div>
+          <div class="final-grid">
+            <div class="fcard">
+              <div class="ftitle">① 下载并重命名视频 <em>Scarica e rinomina il video</em></div>
+              <div class="fdesc">系统已录好整段视频，点下面下载，再按显示的名字重命名。<em>Il video dell'intera sessione è pronto: scaricalo e rinominalo con il nome indicato.</em></div>
+              <div class="fname" id="videoName">—</div>
+              <button id="btnVideo" class="btn">下载视频<small>Scarica il video</small></button>
+            </div>
+            <div class="fcard">
+              <div class="ftitle">② 发送到邮箱 <em>Invia via email</em></div>
+              <div class="fdesc">把视频 + 前测录音 + 后测录音一起发到：<em>Invia il video e le registrazioni pre e post a:</em></div>
+              <div class="mail" id="mailAddr">—</div>
+              <div class="row">
+                <button id="btnCopyMail" class="btn tiny">复制邮箱<small>Copia email</small></button>
+                <a id="mailLink" class="btn tiny" href="#">写邮件<small>Scrivi email</small></a>
+              </div>
+            </div>
+          </div>
+          <button id="btnCheckin" class="btn big success">③ 已完成打卡<small>Ho confermato la presenza</small></button>
+          <div id="finalId" class="tiny"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ============ 底栏：素材位提示 ============ -->
+    <footer id="ftr">
+      <span id="assetHint" class="assethint"></span>
+      <span class="ftr-right">
+        <span id="recPill" class="rec-pill hidden"><span class="dot"></span>录像中 · Registrazione</span>
+        <button id="btnSkipBeat" class="mini hidden">跳过本段 / Salta questa fase</button>
+        <span class="ver" id="verTag">v8.5</span>
+      </span>
+    </footer>
+
   </div>
 
-  <main>
-    <!-- ① 个人信息 -->
-    <section id="screen-start" class="screen active">
-      <div class="card wide">
-        <div class="bi-title">
-          <div class="zh">开始前请填写</div>
-          <div class="it">Compila prima di iniziare</div>
-        </div>
-        <div class="grid2">
-          <div class="field">
-            <label><span class="zh">姓名</span><span class="it">Nome e cognome</span></label>
-            <input id="startName" type="text" autocomplete="off" placeholder="es. Maria Rossi">
-          </div>
-          <div class="field">
-            <label><span class="zh">组别</span><span class="it">Gruppo</span></label>
-            <input id="startGroup" type="text" autocomplete="off" list="groupList" placeholder="es. Gruppo B">
-            <datalist id="groupList">
-              <option value="Gruppo A"></option>
-              <option value="Gruppo B"></option>
-            </datalist>
-          </div>
-        </div>
-        <div class="field">
-          <label><span class="zh">今天日期</span><span class="it">Data di oggi</span></label>
-          <input id="startDate" type="date">
-        </div>
-        <div class="notice tight">
-          <div class="zh">① 请先打开手机「录音机」，从现在开始 <b>全程录音，中间不要停</b>。<br>② 电脑上请戴耳机，并允许摄像头和麦克风。<br>③ 前测、哼鸣、后测会分别用到这段手机录音的不同部分。</div>
-          <div class="it">① Apri il registratore vocale del telefono e registra <b>tutto senza interruzioni</b>.<br>② Indossa le cuffie e consenti fotocamera e microfono.<br>③ Il file del telefono coprirà pre-test, humming e post-test.</div>
-        </div>
-        <div id="startErr" class="err"></div>
-        <button id="btnStart" class="btn primary big">开始练习 / Inizia</button>
-      </div>
-    </section>
-
-    <!-- ② 前测 -->
-    <section id="screen-pre" class="screen">
-      <div class="card wide dense">
-        <div class="bi-title">
-          <div class="zh">第二步：前测（手机录音）</div>
-          <div class="it">Passo 2: Pre-test (registra con il telefono)</div>
-        </div>
-        <div class="notice tight">
-          <div class="zh">请用手机录音机把下面每个词<b>朗读一遍</b>，中间不要停。读完点下面的按钮。</div>
-          <div class="it">Leggi ad alta voce ogni parola qui sotto con il registratore del telefono, senza interruzioni.</div>
-        </div>
-        <div class="rule-box">
-          <div class="zh">这段录音保存为文件：<b id="preFile">—</b></div>
-          <div class="it">Salva questo file come: <b id="preFileIt">—</b></div>
-          <button id="btnCopyPre" class="btn mini">复制文件名 / Copia nome</button>
-        </div>
-        <div id="preList" class="wordlist"></div>
-        <button id="btnPreDone" class="btn primary big">我已完成前测，下一步 / Pre-test fatto</button>
-      </div>
-    </section>
-
-    <!-- ③-1 训练：每个词先听 4 次，听完进入「哼鸣页」 -->
-    <section id="screen-train" class="screen">
-      <div class="card wide dense fit">
-        <div class="stepbar">
-          <span id="trPos" class="chip">1 / 16</span>
-          <span id="trStep" class="chip soft">熟悉 0 / 4</span>
-          <span id="trSet" class="chip soft">T1</span>
-        </div>
-        <div class="bi-title slim">
-          <div class="zh">第三步：先听熟这个词</div>
-          <div class="it">Passo 3: ascolta prima la parola</div>
-        </div>
-        <div class="word-stage tall">
-          <div class="word-text">
-            <div id="trZw" class="zw">—</div>
-            <div id="trPy" class="iw">—</div>
-            <div id="trIt" class="iw">—</div>
-          </div>
-        </div>
-
-        <!-- 熟悉：听 4 次 -->
-        <div id="familiarBox">
-          <div id="famHint" class="notice tight"></div>
-          <div class="play-counter">
-            <span class="zh">已播放 / Riproduzioni</span>
-            <strong><span id="famCount">0</span> / <span id="famNeed">4</span></strong>
-          </div>
-          <div class="actionbar">
-            <button id="btnPlay" class="btn primary wide">播放示范音 / Play</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ③-2 哼鸣页（听 + 哼） -->
-    <section id="screen-hum" class="screen">
-      <div class="card wide dense fit">
-        <div class="stepbar">
-          <span id="humPos" class="chip">1 / 16</span>
-          <span id="humStep" class="chip soft">第 1 / 4 循环</span>
-          <span id="humSet" class="chip soft">T1</span>
-        </div>
-        <div class="bi-title slim">
-          <div class="zh">哼鸣（第 1 步 / 共 2 步）</div>
-          <div class="it">Humming (passo 1 di 2)</div>
-        </div>
-        <div class="word-stage tall">
-          <div class="word-text">
-            <div id="humZw" class="zw">—</div>
-            <div id="humPy" class="iw">—</div>
-          </div>
-        </div>
-        <div id="humHint" class="notice tight"></div>
-        <div class="actionbar stack">
-          <button id="btnHumListen" class="btn wide">① 听示范音 / Ascolta</button>
-          <button id="btnHum" class="btn primary wide" disabled>② 开始哼鸣 / Canticchia</button>
-          <div id="humTakeBox" class="takebox hidden">
-            <audio id="humAudio" controls class="audio-preview"></audio>
-            <div id="humMeta" class="tiny"></div>
-          </div>
-          <button id="btnHumNext" class="btn success wide" disabled>哼鸣完成，去朗读 / Vai alla lettura</button>
-          <button id="btnSkipHum" class="linkbtn skipbtn">卡住了？跳过哼鸣 / Salta</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ③-3 朗读页 -->
-    <section id="screen-read" class="screen">
-      <div class="card wide dense fit">
-        <div class="stepbar">
-          <span id="readPos" class="chip">1 / 16</span>
-          <span id="readStep" class="chip soft">第 1 / 4 循环</span>
-          <span id="readSet" class="chip soft">T1</span>
-        </div>
-        <div class="bi-title slim">
-          <div class="zh">朗读（第 2 步 / 共 2 步）</div>
-          <div class="it">Lettura (passo 2 di 2)</div>
-        </div>
-        <div class="word-stage tall">
-          <div class="word-text">
-            <div id="readZw" class="zw">—</div>
-            <div id="readPy" class="iw">—</div>
-          </div>
-        </div>
-        <div id="readHint" class="notice tight"></div>
-        <div class="actionbar stack">
-          <button id="btnRead" class="btn primary wide" disabled>开始朗读 / Leggi</button>
-          <div id="readTakeBox" class="takebox hidden">
-            <audio id="readAudio" controls class="audio-preview"></audio>
-            <div id="readMeta" class="tiny"></div>
-          </div>
-          <button id="btnCycNext" class="btn success wide" disabled>本循环完成，继续 / Continua</button>
-          <button id="btnSkipRead" class="linkbtn skipbtn">卡住了？跳过本循环 / Salta questo ciclo</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ⑤ 后测 -->
-    <section id="screen-post" class="screen">
-      <div class="card wide dense">
-        <div class="bi-title">
-          <div class="zh">第四步：后测（手机录音）</div>
-          <div class="it">Passo 4: Post-test (registra con il telefono)</div>
-        </div>
-        <div class="notice tight">
-          <div class="zh">请用手机录音机把下面每个词<b>朗读一遍</b>，中间不要停。读完点下面的按钮。</div>
-          <div class="it">Leggi ad alta voce ogni parola qui sotto con il registratore del telefono, senza interruzioni.</div>
-        </div>
-        <div class="rule-box">
-          <div class="zh">这段录音保存为文件：<b id="postFile">—</b></div>
-          <div class="it">Salva questo file come: <b id="postFileIt">—</b></div>
-          <button id="btnCopyPost" class="btn mini">复制文件名 / Copia nome</button>
-        </div>
-        <div id="postList" class="wordlist"></div>
-        <button id="btnPostDone" class="btn primary big">我已完成后测 / Post-test fatto</button>
-      </div>
-    </section>
-
-    <!-- 完成 -->
-    <section id="screen-done" class="screen">
-      <div class="card wide dense">
-        <div class="success-box">
-          <div class="zh">全部完成！请点击完成打卡。</div>
-          <div class="it">Tutto completato! Premi il pulsante per confermare.</div>
-        </div>
-        <div class="done-info">
-          <div class="zh"><b>接下来请把下面这些文件发到老师邮箱：</b></div>
-          <div class="it"><b>Ora invia questi file all'email dell'insegnante:</b></div>
-          <div id="fileList" class="filelist"></div>
-        </div>
-        <div id="mailBox" class="mailbox">
-          <div class="zh">最后一步：请把手机里的 <b>Pre</b>、<b>Post</b> 两个录音文件，加上刚刚下载的 <b>Humming 音频</b> 和 <b>录像</b>，一起发到老师邮箱：</div>
-          <div class="it">Ultimo passo: invia i file Pre, Post, l'audio Humming e il video a:</div>
-          <div id="mailAddr" class="mailaddr">—</div>
-          <div class="row-btns">
-            <button id="btnCopyMail" class="btn mini">复制邮箱 / Copia email</button>
-            <a id="mailLink" class="btn mini" href="#">写邮件 / Scrivi email</a>
-          </div>
-        </div>
-        <div class="actionbar stack">
-          <button id="btnDownloadAudio" class="btn">下载哼鸣录音 / Scarica audio humming</button>
-          <button id="btnDownloadVideo" class="btn">下载录像 / Scarica video</button>
-          <button id="btnCheckin" class="btn success wide">完成打卡 / Confermo</button>
-        </div>
-        <div id="doneId" class="tiny"></div>
-      </div>
-    </section>
-
-    <!-- 拦截 -->
-    <section id="screen-blocked" class="screen">
-      <div class="card wide">
-        <div class="bi-title">
-          <div class="zh">暂时无法开始</div>
-          <div class="it">Impossibile iniziare</div>
-        </div>
-        <div id="blockedHint" class="notice"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <span>汉语哼鸣语音练习 · 意大利学生用</span>
-    <span class="build" id="buildTag">v7</span>
-    <button id="btnReload" class="linkbtn">重新加载 / Ricarica</button>
-  </footer>
-
-  <video id="camPreview" class="cam-preview hidden" autoplay playsinline muted></video>
-  <div id="toast" class="toast hidden"></div>
+  <div id="rotate" class="rotate hidden">建议把设备横过来使用<br><small>Ruota il dispositivo in orizzontale</small></div>
 </div>
 
-<script src="config-core.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="media.js?v=85"></script>
+<script src="flow.js?v=85"></script>
 </body>
 </html>
