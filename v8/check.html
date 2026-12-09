@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>后端连接自检 · 汉语哼鸣采集系统</title>
+<style>
+  :root { --bg:#f5f7fb; --card:#fff; --ink:#1a2433; --dim:#61718a; --blue:#1f4fd8; --ok:#0f8a4d; --warn:#b06d00; --line:#dbe3ef; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .sub { color:var(--dim); font-size:13px; line-height:1.7; margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  button { border:0; border-radius:9px; padding:11px 18px; font-size:15px; cursor:pointer; background:var(--blue); color:#fff; }
+  button.ghost { background:#eaf0ff; color:var(--blue); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { font-size:14px; color:var(--dim); min-height:20px; }
+  .ok { color:var(--ok); font-weight:700; }
+  .warn { color:var(--warn); font-weight:700; }
+  dl { display:grid; grid-template-columns:110px 1fr; gap:8px 12px; margin:14px 0 0; font-size:14px; }
+  dt { color:var(--dim); }
+  dd { margin:0; word-break:break-all; }
+  pre { background:#0f1b2d; color:#d7e3f5; padding:12px; border-radius:8px; font-size:12px; overflow:auto; margin:12px 0 0; }
+  .tip { border-left:3px solid var(--blue); background:#f2f6ff; padding:10px 12px; font-size:13px; line-height:1.8; color:#33415c; border-radius:0 8px 8px 0; }
+  .tip b { color:var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>后端连接自检</h1>
+  <p class="sub">这个页面用来确认：学生端正在使用的 Apps Script 部署是否活着，以及它到底把数据写进哪一个 Google 表格。<br>页面本身不读写任何数据，只是发两个只读查询。</p>
+
+  <div class="card">
+    <div class="row">
+      <button id="btnPing">① 检查连接</button>
+      <button id="btnWho" class="ghost">② 查看绑定的是哪个表格</button>
+    </div>
+    <div id="status">尚未检查。建议先点「检查连接」。</div>
+    <div id="result"></div>
+  </div>
+
+  <div class="card">
+    <div class="tip">
+      <b>② 需要先更新一次后端代码才有效。</b><br>
+      如果你还没把新版 <code>Code.gs</code> 粘进 Apps Script 并重新部署，点 ② 会返回「unknown action」，这表示代码还是旧版，不是部署坏了。<br>
+      更新方式：Apps Script 里全选粘贴新代码 → 部署 → <b>管理部署</b> → 铅笔图标 → 版本选「新版本」→ 部署。这样网址不变。
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
+const $ = (id) => document.getElementById(id);
+
+function jsonp(action, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
+    const s = document.createElement('script');
+    let done = false;
+    const clean = () => { try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+    const tm = setTimeout(() => { if (done) return; done = true; clean(); reject(new Error('超时：15 秒没有响应')); }, timeoutMs || 15000);
+    window[cb] = (data) => { if (done) return; done = true; clearTimeout(tm); clean(); resolve(data); };
+    s.onerror = () => { if (done) return; done = true; clearTimeout(tm); clean(); reject(new Error('脚本加载失败（可能是网络或部署权限）')); };
+    s.src = API + '?action=' + encodeURIComponent(action) + '&callback=' + cb + '&_=' + Date.now();
+    document.body.appendChild(s);
+  });
+}
+
+function show(obj) { $('result').innerHTML = '<pre>' + JSON.stringify(obj, null, 2).replace(/</g, '&lt;') + '</pre>'; }
+
+$('btnPing').onclick = async () => {
+  $('btnPing').disabled = true; $('status').textContent = '正在连接…'; $('result').innerHTML = '';
+  try {
+    const d = await jsonp('ping', 15000);
+    $('status').innerHTML = d && d.ok ? '<span class="ok">连接正常</span> — 部署活着，学生端可以写入。' : '<span class="warn">有响应，但返回异常</span>';
+    show(d);
+  } catch (e) {
+    $('status').innerHTML = '<span class="warn">连接失败</span> — ' + e.message;
+  } finally { $('btnPing').disabled = false; }
+};
+
+$('btnWho').onclick = async () => {
+  $('btnWho').disabled = true; $('status').textContent = '正在查询绑定的表格…'; $('result').innerHTML = '';
+  try {
+    const d = await jsonp('whoami', 20000);
+    if (d && d.ok && d.sheetName) {
+      const rows = d.lastRows || {};
+      const lines = Object.keys(rows).map(k => k + '：' + rows[k] + ' 行').join('<br>');
+      $('status').innerHTML = '<span class="ok">当前绑定的表格是「' + d.sheetName + '」</span>';
+      $('result').innerHTML =
+        '<dl><dt>表格名称</dt><dd><b>' + d.sheetName + '</b></dd>' +
+        '<dt>表格 ID</dt><dd>' + (d.boundSheetId || '—') + '</dd>' +
+        '<dt>工作表</dt><dd>' + (lines || '—') + '</dd></dl>' +
+        (d.sheetUrl ? '<p style="margin:12px 0 0"><a href="' + d.sheetUrl + '" target="_blank" rel="noopener">打开这个表格</a></p>' : '') +
+        '<pre>' + JSON.stringify(d, null, 2).replace(/</g, '&lt;') + '</pre>';
+    } else if (d && d.hint) {
+      $('status').innerHTML = '<span class="warn">脚本还没有绑定表格</span> — 下次写入会自动新建一个叫「汉语哼鸣采集数据」的表。';
+      show(d);
+    } else {
+      $('status').innerHTML = '<span class="warn">后端还是旧版代码</span> — 返回里没有 whoami，需要按上面说明更新一次。';
+      show(d);
+    }
+  } catch (e) {
+    $('status').innerHTML = '<span class="warn">查询失败</span> — ' + e.message;
+  } finally { $('btnWho').disabled = false; }
+};
+</script>
+</body>
+</html>

@@ -34,6 +34,29 @@ function doGet(e) {
       data = { ok: true, msg: 'connected', time: new Date().toISOString() };
     } else if (action === 'getConfig') {
       data = { ok: true, config: readConfig() };
+    } else if (action === 'whoami') {
+      /* 诊断：返回当前脚本绑定的表格名称/ID/工作表清单；只读，不会新建表格 */
+      var props = PropertiesService.getScriptProperties();
+      var sid = props.getProperty(PROP_SHEET) || '';
+      data = { ok: true, boundSheetId: sid, folderId: props.getProperty(PROP_FOLDER) || '' };
+      if (sid) {
+        try {
+          var ss = SpreadsheetApp.openById(sid);
+          data.sheetName = ss.getName();
+          data.sheetUrl = ss.getUrl();
+          data.sheets = ss.getSheets().map(function (x) { return x.getName(); });
+          data.lastRows = {};
+          for (var i = 0; i < ss.getSheets().length; i++) {
+            var sh = ss.getSheets()[i];
+            data.lastRows[sh.getName()] = Math.max(0, sh.getLastRow() - 1);
+          }
+        } catch (err) {
+          data.error = String(err && err.message || err);
+        }
+      } else {
+        data.hint = '脚本属性里没有 HUMMING_SHEET_ID：下次写入会自动新建一个叫「汉语哼鸣采集数据」的表格';
+      }
+      data.scriptId = ScriptApp.getScriptId();
     } else {
       data = { ok: false, msg: 'unknown action' };
     }
