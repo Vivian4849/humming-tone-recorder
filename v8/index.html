@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>汉语声调哼鸣训练 v8 / Allenamento</title>
+<link rel="stylesheet" href="stage.css?v=8">
+</head>
+<body>
+<div id="shell">
+  <div id="stage">
+
+    <!-- ============ 顶栏：左上进度 / 右上倒计时 ============ -->
+    <header id="hdr">
+      <div class="hdr-left">
+        <span id="wordPos" class="pill">词 1 / 4</span>
+        <span id="hdrPhase" class="pill soft">—</span>
+      </div>
+      <div class="hdr-right">
+        <div id="recPill" class="rec-pill hidden"><span class="dot"></span>录像中</div>
+        <div id="timer" class="timer hidden">
+          <div class="timer-num"><span id="timerNum">15</span><small>s</small></div>
+          <div class="timer-bar"><i id="timerFill"></i></div>
+        </div>
+      </div>
+    </header>
+
+    <main id="screens">
+
+      <!-- ---------- ① 开始 ---------- -->
+      <section id="s-start" class="screen active">
+        <div class="panel-card">
+          <div class="kicker">汉语声调哼鸣训练 · v8</div>
+          <h1>开始前请填写</h1>
+          <p class="sub">Compila i dati prima di iniziare</p>
+          <div class="form-row">
+            <label>姓名 <small>Nome</small><input id="inName" type="text" autocomplete="off" placeholder="es. Maria Rossi"></label>
+            <label>组别 <small>Gruppo</small><input id="inGroup" type="text" autocomplete="off" list="groups" placeholder="es. Gruppo A">
+              <datalist id="groups"><option value="Gruppo A"></option><option value="Gruppo B"></option></datalist>
+            </label>
+            <label>日期 <small>Data</small><input id="inDate" type="date"></label>
+          </div>
+          <ul class="tips">
+            <li>请戴上耳机；页面需要摄像头与麦克风权限（全程录像）。</li>
+            <li>准备一部手机，用手机自带录音机做前测/后测的朗读录音。</li>
+            <li>整个练习约 40–50 分钟，中途不要关闭页面。</li>
+          </ul>
+          <button id="btnStart" class="btn big">开始 / Inizia</button>
+          <div id="startErr" class="err"></div>
+        </div>
+      </section>
+
+      <!-- ---------- ② 前测 ---------- -->
+      <section id="s-pre" class="screen">
+        <div class="panel-card wide">
+          <div class="kicker">第一步 · 前测 <span class="dim">Passo 1 · Pre-test</span></div>
+          <div id="preInst" class="inst"></div>
+          <div class="rule">
+            <span>录音文件命名为：<b id="preFile">—</b></span>
+            <button id="btnCopyPre" class="btn tiny">复制文件名</button>
+          </div>
+          <div id="preGrid" class="wgrid"></div>
+          <button id="btnPreDone" class="btn big">我已完成前测，下一步 / Fatto</button>
+        </div>
+      </section>
+
+      <!-- ---------- ③ 四次示范 ---------- -->
+      <section id="s-demo" class="screen">
+        <div class="kicker center">第二步 · 听示范（四次） <span class="dim">Ascolto (4 volte)</span></div>
+        <div id="demoInst" class="inst center narrow"></div>
+        <div class="artwrap">
+          <div id="demoArt" class="art"></div>
+          <div id="demoWord" class="word"></div>
+          <div id="demoPy" class="pinyin"></div>
+        </div>
+        <div class="demo-count">第 <b id="demoN">1</b> / 4 次</div>
+      </section>
+
+      <!-- ---------- ④ 练习说明 ---------- -->
+      <section id="s-intro" class="screen">
+        <div class="panel-card">
+          <div class="kicker">第三步 · 练习说明 <span class="dim">Istruzioni</span></div>
+          <div id="introInst" class="inst center"></div>
+          <div class="bullets">
+            <div class="bullet"><b>15 秒 · 哼鸣</b><span>听到词语后，用 m 哼出声调旋律</span></div>
+            <div class="bullet"><b>15 秒 · 发音</b><span>把词语读出来</span></div>
+            <div class="bullet"><b>每轮 2 + 2</b><span>15 秒内完成 2 次哼鸣、2 次发音</span></div>
+            <div class="bullet"><b>等提示</b><span>每段都有语音提示，未提示前不要操作</span></div>
+          </div>
+          <div class="waiting">准备中… <span class="dim">Attendere il segnale</span></div>
+        </div>
+      </section>
+
+      <!-- ---------- ⑤ 练习页 ---------- -->
+      <section id="s-practice" class="screen">
+        <div class="artwrap grow">
+          <div id="prArt" class="art"></div>
+          <div id="prWord" class="word xl"></div>
+          <div id="prPy" class="pinyin big"></div>
+        </div>
+        <div class="phase-box">
+          <div id="prPhase" class="phase">请听示范音</div>
+          <div id="prHint" class="hint"></div>
+        </div>
+        <div id="dots" class="dots"></div>
+      </section>
+
+      <!-- ---------- ⑥ 本词结束：只有一个按钮 ---------- -->
+      <section id="s-wordend" class="screen bare">
+        <button id="btnNextWord" class="btn mega">下一个词<br><small>Prossima parola</small></button>
+      </section>
+
+      <!-- ---------- ⑦ 训练结束 ---------- -->
+      <section id="s-trainend" class="screen bare">
+        <div class="bare-stack">
+          <div class="bigline">训练到此结束</div>
+          <button id="btnTrainDone" class="btn mega">完成训练，进入下一步<br><small>Concludi l'allenamento</small></button>
+        </div>
+      </section>
+
+      <!-- ---------- ⑧ 后测 ---------- -->
+      <section id="s-post" class="screen">
+        <div class="panel-card wide">
+          <div class="kicker">第四步 · 后测 <span class="dim">Passo 4 · Post-test</span></div>
+          <div id="postInst" class="inst"></div>
+          <div class="rule">
+            <span>录音文件命名为：<b id="postFile">—</b></span>
+            <button id="btnCopyPost" class="btn tiny">复制文件名</button>
+          </div>
+          <div id="postGrid" class="wgrid"></div>
+          <button id="btnPostDone" class="btn big">我已完成后测 / Fatto</button>
+        </div>
+      </section>
+
+      <!-- ---------- ⑨ 最后：打卡 + 视频 + 邮箱 ---------- -->
+      <section id="s-final" class="screen">
+        <div class="panel-card wide">
+          <div class="kicker">第五步 · 完成 <span class="dim">Fine</span></div>
+          <div id="finalInst" class="inst"></div>
+          <div class="final-grid">
+            <div class="fcard">
+              <div class="ftitle">① 视频文件</div>
+              <div class="fdesc">系统已录好整段视频，点下面下载，再重命名。</div>
+              <div class="fname" id="videoName">—</div>
+              <button id="btnVideo" class="btn">下载视频 / Scarica video</button>
+            </div>
+            <div class="fcard">
+              <div class="ftitle">② 发送到邮箱</div>
+              <div class="fdesc">把视频 + 前测录音 + 后测录音一起发到：</div>
+              <div class="mail" id="mailAddr">—</div>
+              <div class="row">
+                <button id="btnCopyMail" class="btn tiny">复制邮箱</button>
+                <a id="mailLink" class="btn tiny" href="#">写邮件</a>
+              </div>
+            </div>
+          </div>
+          <button id="btnCheckin" class="btn big success">完成打卡 / Confermo</button>
+          <div id="finalId" class="tiny"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ============ 底栏：素材位提示 ============ -->
+    <footer id="ftr">
+      <span id="assetHint" class="assethint"></span>
+      <span class="ftr-right">
+        <button id="btnSkipBeat" class="mini hidden">跳过本段 ›</button>
+        <button id="btnSlots" class="mini">素材清单</button>
+        <span class="ver" id="verTag">v8</span>
+      </span>
+    </footer>
+
+    <!-- ============ 素材清单面板 ============ -->
+    <div id="slotPanel" class="slotpanel hidden">
+      <div class="sp-head">
+        <b>素材清单 / Elenco materiali</b>
+        <span id="spStat" class="dim"></span>
+        <button id="btnSlotsClose" class="mini">关闭</button>
+      </div>
+      <div id="spBody" class="sp-body"></div>
+    </div>
+
+  </div>
+
+  <div id="rotate" class="rotate hidden">建议把设备横过来使用<br><small>Ruota il dispositivo in orizzontale</small></div>
+</div>
+
+<script src="media.js?v=8"></script>
+<script src="flow.js?v=8"></script>
+</body>
+</html>
