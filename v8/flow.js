@@ -3,7 +3,7 @@
  *   1) 每一步都有超时兜底：素材缺失/播放失败也不会卡住，只是"空转"过去；
  *   2) 状态只有一个出口（RUN 令牌），离开某段后旧的异步链立即作废；
  *   3) 所有页面内容按 1600×900 排好，永不产生滚动条；
- *   4) 指导语音频缺失时自动用浏览器中文朗读顶替（后期换成真人录音即自动接管）。
+ *   4) 指导语默认意大利语，?vo=zh 才切中文；音频缺失时按当前语言用浏览器朗读顶替。
  *
  * 每个词 12 段（与指导语编号一一对应）：
  *   第 1–4 段  示范音 ×4（语音「请听第 N 次示范音」→ 词语朗读音频）
@@ -32,7 +32,7 @@ const VQ = (Q.get('voice') || '').toLowerCase();
 const S = {
   set: (Q.get('set') || 'test').toLowerCase(),
   voice: (VQ === 'm' || VQ === 'f') ? VQ : '',   /* 留空则按套号自动决定（奇数套女声、偶数套男声） */
-  vlang: (Q.get('vo') || '').toLowerCase() === 'it' ? 'it' : 'zh',  /* 指导语语言：默认中文，?vo=it 切意大利语 */
+  vlang: (Q.get('vo') || '').toLowerCase() === 'zh' ? 'zh' : 'it',  /* 指导语语言：默认意大利语，?vo=zh 切回中文（排练用） */
   speed: Math.max(1, Number(Q.get('speed')) || 1),
   lang: Q.get('lang') === 'zh' ? 'zh' : 'both',
   debug: Q.get('debug') === '1',
@@ -139,8 +139,8 @@ function playUrl(url, dur, run) {
   });
 }
 
-/* 素材缺音频时的中文朗读占位（后期放入 mp3 就不会再走这里） */
-function speak(text, dur, run) {
+/* 素材缺音频时的浏览器朗读占位（后期放入 mp3 就不会再走这里）；按当前指导语语言朗读 */
+function speak(text, dur, run, lang) {
   return new Promise((resolve) => {
     const str = String(text || '');
     const estMs = Math.max(1100, (str.length * 0.26 + 0.9) * 1000 / Math.max(1, S.speed));
@@ -156,7 +156,7 @@ function speak(text, dur, run) {
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(str);
-      u.lang = 'zh-CN';
+      u.lang = lang === 'it' ? 'it-IT' : 'zh-CN';
       u.rate = 0.92;
       u.pitch = 1;
       u.onend = fin;
@@ -166,7 +166,7 @@ function speak(text, dur, run) {
   });
 }
 
-/* 播一条指导语：有 mp3 就播 mp3，没有就用中文朗读；resolve 表示「这条提示已经结束」 */
+/* 播一条指导语：有 mp3 就播 mp3，没有就用当前语言的浏览器朗读；resolve 表示「这条提示已经结束」 */
 async function vo(key, run) {
   const v = M.VO[key];
   if (!v) return;
@@ -175,14 +175,14 @@ async function vo(key, run) {
   if (run !== RUN) return;
   if (played) return;
   markMissing(file);
-  await speak(v.zh, v.dur, run);
+  await speak(S.vlang === 'it' ? v.it : v.zh, v.dur, run, S.vlang);
 }
 
 function markMissing(path) {
   if (!S.debug) return;          /* 正常使用时不给学生看调试提示；加 ?debug=1 才显示 */
   const el = $('assetHint');
   if (!el) return;
-  el.textContent = '♪ 缺指导语音频，暂用中文朗读：' + path;
+  el.textContent = '♪ 缺指导语音频，暂用浏览器朗读：' + path;
   el.classList.remove('ok');
 }
 

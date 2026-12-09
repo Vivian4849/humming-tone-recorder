@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.5';
+  const VERSION = 'v8.6';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
@@ -145,7 +145,7 @@
       it: 'La sessione è terminata: puoi chiudere la pagina. Grazie!' }
   ];
 
-  /* 目录里的语言子目录：zh=中文（当前默认）/ it=意大利语 */
+  /* 目录里的语言子目录：it=意大利语（当前默认）/ zh=中文（?vo=zh 排练用） */
   const VO_LANGS = ['zh', 'it'];
   const VO = {};
   VO_SEG.forEach((s) => {
