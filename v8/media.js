@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.7';
+  const VERSION = 'v8.8';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
@@ -93,9 +93,9 @@
       zh: '现在进行前测。请大家朗读屏幕上显示的词语，用手机自带的录音软件录音。录完之后，按照屏幕上显示的文件名重命名，保存在手机里。录好以后，点击屏幕下方的按钮，进入训练。',
       it: 'Ora iniziamo il pre-test. Leggi ad alta voce le parole sullo schermo e registra con l\'app di registrazione del telefono. Al termine, rinomina il file con il nome indicato sullo schermo e salvalo sul telefono. Quando hai finito, premi il pulsante in basso per iniziare l\'allenamento.' },
 
-    { n: '02', key: 'intro',    dur: 35, sc: '训练说明页（三段图标）',
-      zh: '接下来我们将进行哼鸣和发音练习。听到词语之后，你们有十五秒的时间进行声调的哼鸣，然后有十五秒的时间进行发音；倒计时会显示在画面的右上方。每个词语需要哼鸣四次、发音四次，每一段开始之前都会有单独的语音提示。在我提示开始之前，请不要进行任何操作。现在请打开手机自带录音APP并全程保持录音状态，直到所有的训练结束。',
-      it: 'Ora iniziamo l\'esercizio di humming e di pronuncia. Dopo aver ascoltato la parola, avete quindici secondi per il humming del tono, poi quindici secondi per la pronuncia; il conto alla rovescia è in alto a destra. Per ogni parola farete quattro humming e quattro pronunce, e ogni fase è preceduta da un segnale vocale separato. Prima che io dia il via, non fate nulla. Ora aprite l\'app di registrazione del telefono e tenetela attiva fino alla fine dell\'allenamento.' },
+    { n: '02', key: 'intro',    dur: 40, sc: '训练说明页（三段图标）',
+      zh: '接下来我们将进行哼鸣和发音练习。听到词语之后，你们有十五秒的时间进行声调的哼鸣，然后有十五秒的时间进行发音，你需要在15秒之内完成两次声调哼鸣，两次发音；倒计时会显示在画面的右上方。每个词语需要哼鸣四次、发音四次，每一段开始之前都会有单独的语音提示。在我提示开始之前，请不要进行任何操作。现在请打开手机自带录音APP并全程保持录音状态，直到所有的训练结束。',
+      it: 'Ora iniziamo l\'esercizio di humming e di pronuncia. Dopo aver ascoltato la parola, avete quindici secondi per il humming del tono, poi quindici secondi per la pronuncia: dovete completare due humming e due pronunce entro quei quindici secondi; il conto alla rovescia è in alto a destra. Per ogni parola farete quattro humming e quattro pronunce, e ogni fase è preceduta da un segnale vocale separato. Prima che io dia il via, non fate nulla. Ora aprite l\'app di registrazione del telefono e tenetela attiva fino alla fine dell\'allenamento.' },
 
     { n: '03', key: 'demo1',    dur: 5,  sc: '每词示范段开始前 · 只播一次',
       zh: '接下来你们将听到四次这个词语的示范读音。', it: 'Ora ascolterete quattro volte la pronuncia di questa parola.' },
@@ -166,8 +166,8 @@
       it: 'Leggi ad alta voce le parole, registra con il telefono e salva il file con il nome indicato.'
     },
     introInst: {
-      zh: '接下来是哼鸣与发音练习：听到词语后，先用 15 秒哼鸣声调，再用 15 秒发音；每个词哼鸣 4 次、发音 4 次。',
-      it: 'Ora l\'esercizio di humming e pronuncia: dopo la parola, 15 secondi di humming e poi 15 secondi di pronuncia; 4 humming e 4 pronunce per ogni parola.'
+      zh: '接下来是哼鸣与发音练习：听到词语后，先用 15 秒哼鸣声调，再用 15 秒发音（每段 15 秒内要完成 2 次）；每个词哼鸣 4 次、发音 4 次。',
+      it: 'Ora l\'esercizio di humming e pronuncia: dopo la parola, 15 secondi di humming e poi 15 secondi di pronuncia (2 volte in ogni fase); 4 humming e 4 pronunce per ogni parola.'
     },
     introNote: {
       zh: '请打开手机自带的录音 APP，从此刻起全程保持录音，直到训练结束。',
