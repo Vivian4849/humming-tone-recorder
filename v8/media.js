@@ -1,13 +1,14 @@
 /* v8 素材与文案清单（所有外部素材只在这里登记，换素材不用改流程代码）
  * 路径约定：
- *   词语示范音  assets/audio/words/<编号>.mp3|wav   测试套 t01–t04
- *   词语图片    assets/img/<编号>.png                只用于「示范页」，缺省显示虚线占位框
+ *   词语示范音  女声 assets/audio/words/f/<编号>.mp3   男声 assets/audio/words/m/<编号>.mp3
+ *               正式 01–16，测试 t01–t04（扩展名 .wav）
  *   指导语      assets/audio/vo/<键名>.mp3           缺文件时自动用浏览器中文朗读占位
+ * 套号与示范音性别：T1 / T3 / T5 = 女声(f)，T2 / T4 / T6 = 男声(m)
  */
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.3';
+  const VERSION = 'v8.4';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
@@ -42,13 +43,32 @@
   function attach(list) {
     list.forEach((w) => {
       const k = w.tag || ('0' + w.id).slice(-2);
-      w.img = 'assets/img/' + k + '.png';
-      w.audio = 'assets/audio/words/' + k + (w.ext || '.mp3');
+      const e = w.ext || '.mp3';
+      /* 同一个词有两条示范音：f = 女声，m = 男声；用哪条由套号决定 */
+      w.audio = {
+        f: 'assets/audio/words/f/' + k + e,
+        m: 'assets/audio/words/m/' + k + e
+      };
     });
     return list;
   }
   attach(WORDS);
   attach(TEST_WORDS);
+
+  /* 套号 → 示范音性别（奇数女声、偶数男声）；测试套默认女声，可用 ?voice=m 临时切 */
+  const VOICE_OF_SET = { 1: 'f', 2: 'm', 3: 'f', 4: 'm', 5: 'f', 6: 'm' };
+
+  /* 去掉拼音的声调符号（只去调号，ü 上的两点保留：nǚ → nü） */
+  function noTone(py) {
+    const s = String(py || '');
+    if (!s) return '';
+    const U = '\u0001';
+    return s
+      .replace(/[üǖǘǚǜ]/g, U)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .split(U).join('ü');
+  }
 
   /* 六套训练顺序（与《词语顺序表》Toneviz 一致；本版先用 T1 的 16 词顺序） */
   const ORDERS = [
@@ -158,7 +178,7 @@
   };
 
   global.V8Media = {
-    VERSION, API, EMAIL, WORDS, TEST_WORDS, ORDERS, VO, TEXT,
+    VERSION, API, EMAIL, WORDS, TEST_WORDS, ORDERS, VO, TEXT, VOICE_OF_SET, noTone,
     /* set: 'test' | 1..6 */
     wordsOf(set) {
       if (String(set) === 'test') return TEST_WORDS.slice();
@@ -169,6 +189,12 @@
       return order.map((id) => byId[id]).filter(Boolean);
     },
     setLabel(set) { return String(set) === 'test' ? 'TEST' : 'T' + (Number(set) || 1); },
+    /* 这一套用哪条示范音：奇数套女声、偶数套男声；测试套默认女声 */
+    voiceOf(set) {
+      if (String(set) === 'test') return 'f';
+      return VOICE_OF_SET[Number(set) || 1] || 'f';
+    },
+    voiceName(v) { return v === 'm' ? '男声' : '女声'; },
     fileName(name, group, set, kind) {
       const n = String(name || '').trim().replace(/[\\/:*?"<>|\s]/g, '') || '未命名';
       const g = String(group || '').trim().replace(/[\\/:*?"<>|\s]/g, '') || '无组别';

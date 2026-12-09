@@ -21,8 +21,10 @@ const BEATS = (function () {
 })();
 
 const Q = new URLSearchParams(location.search);
+const VQ = (Q.get('voice') || '').toLowerCase();
 const S = {
   set: (Q.get('set') || 'test').toLowerCase(),
+  voice: (VQ === 'm' || VQ === 'f') ? VQ : '',   /* 留空则按套号自动决定（奇数套女声、偶数套男声） */
   speed: Math.max(1, Number(Q.get('speed')) || 1),
   lang: Q.get('lang') === 'zh' ? 'zh' : 'both',
   debug: Q.get('debug') === '1',
@@ -33,6 +35,9 @@ const S = {
   stream: null, vrec: null, chunks: [], vdone: false, vurl: '',
   logs: [], checked: false, leaveAt: 0, leaveCount: 0
 };
+if (!S.voice) S.voice = M.voiceOf(S.set);
+/* 当前套的示范音路径（女声/男声由套号决定；测试套默认女声，可用 ?voice=m 覆盖） */
+const aud = (w) => (w && w.audio && (w.audio[S.voice] || w.audio.f)) || '';
 let RUN = 0;
 const ACACHE = {};      /* url -> Audio */
 const ASTAT = {};       /* url -> 'ok' | 'err'（缺文件时改走朗读） */
@@ -88,7 +93,7 @@ function biBtn(el, zh, it) {
 /* ================= 素材：预加载 + 播放 ================= */
 function preload() {
   const urls = [];
-  S.words.forEach((w) => { if (w.audio) urls.push(w.audio); });
+  S.words.forEach((w) => { const u = aud(w); if (u) urls.push(u); });
   Object.keys(M.VO).forEach((k) => urls.push(M.VO[k].file));
   urls.forEach((u) => {
     if (!u || ACACHE[u]) return;
@@ -99,8 +104,6 @@ function preload() {
     a.src = u;
     ACACHE[u] = a;
   });
-  /* 示范页图片也预取（没有就保持虚线占位框） */
-  S.words.forEach((w) => { const i = new Image(); i.src = w.img; });
 }
 
 function wait(ms, run) {
@@ -199,31 +202,14 @@ function paintTimer(n, frac) {
   $('timer').classList.toggle('warn', n <= 5);
 }
 
-/* ================= 示范页图片位（只在这里预留图片） ================= */
-function artSlot(box, w) {
-  if (!box) return;
-  box.classList.add('empty');
-  box.innerHTML = '<div class="ph"><b>图片位 / Slot immagine</b>' +
-    '<code>' + w.img + '</code>' +
-    '<div>PNG · 长边 ≥1200px · 主体居中</div></div>';
-  const img = new Image();
-  img.onload = function () {
-    if (!img.naturalWidth) return;
-    box.classList.remove('empty');
-    box.innerHTML = '';
-    box.appendChild(img);
-  };
-  img.onerror = function () { /* 保持占位框 */ };
-  img.src = w.img;
-}
-
 /* ================= 词表页 ================= */
 function renderGrid(el, words) {
   el.classList.toggle('many', words.length > 8);
+  /* 前后测词表只用汉字 + 无声调拼音（拼音字号是练习页的 3 倍，方便对照朗读） */
   el.innerHTML = words.map((w, i) =>
     '<div class="wcell"><span class="n">' + (i + 1) + '</span>' +
     '<span class="t">' + w.text + '</span>' +
-    '<span class="p">' + w.pinyin + '</span></div>').join('');
+    '<span class="p">' + M.noTone(w.pinyin) + '</span></div>').join('');
 }
 
 function toPre() {
@@ -254,13 +240,13 @@ async function toDemo() {
   setBi($('demoInst'), M.TEXT.demoInst);
   txt($('demoWord'), w.text);
   txt($('demoPy'), w.pinyin);
-  artSlot($('demoArt'), w);
+  txt($('demoIt'), w.it || '');
   txt($('demoN'), '1'); txt($('demoN2'), '1');
   log('step_demo');
   await vo('demo4', run); if (run !== RUN) return;
   for (let i = 1; i <= 4; i++) {
     txt($('demoN'), String(i)); txt($('demoN2'), String(i));
-    await playUrl(w.audio, 1.6, run); if (run !== RUN) return;
+    await playUrl(aud(w), 1.6, run); if (run !== RUN) return;
     await wait(600, run); if (run !== RUN) return;
   }
   toIntro();
@@ -330,7 +316,7 @@ async function runBeat() {
     await vo('listen', run); if (run !== RUN) return;
     waitBadge(false);
     const w = S.words[S.wi];
-    await playUrl(w.audio, 1.6, run); if (run !== RUN) return;
+    await playUrl(aud(w), 1.6, run); if (run !== RUN) return;
     await wait(500, run); if (run !== RUN) return;
     S.beats++; advance();
     return;
@@ -518,7 +504,7 @@ function boot() {
   fit();
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', () => setTimeout(fit, 200));
-  txt($('verTag'), M.VERSION);
+  txt($('verTag'), M.VERSION + ' · ' + M.voiceName(S.voice) + ' ' + S.voice.toUpperCase());
   S.words = M.wordsOf(S.set);
   $('inDate').value = new Date().toISOString().slice(0, 10);
   show('s-start');

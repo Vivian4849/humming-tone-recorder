@@ -96,35 +96,34 @@ h1{margin:0;font-size:44px;letter-spacing:1px}
 .wcell{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .wcell .n{font-size:13px;color:var(--muted);align-self:flex-start}
 .wcell .t{font-size:40px;font-weight:700;letter-spacing:2px;line-height:1.15}
-.wcell .p{font-size:16px;color:var(--muted)}
+/* 拼音：无调号，字号约为常规的 3 倍（48px / 42px），是词表里最显眼的第二层信息 */
+.wcell .p{font-size:48px;font-weight:600;color:#3d5273;letter-spacing:1px;line-height:1.25}
 /* 16 词版：压紧格子，保证整页不溢出 */
-.wgrid.many{gap:10px}
-.wgrid.many .wcell{padding:7px 8px;border-radius:11px}
-.wgrid.many .wcell .t{font-size:32px;letter-spacing:1px}
-.wgrid.many .wcell .p{font-size:14px}
+.wgrid.many{gap:8px}
+.wgrid.many .wcell{padding:3px 8px;border-radius:11px;gap:0}
+.wgrid.many .wcell .t{font-size:38px;letter-spacing:1px}
+.wgrid.many .wcell .p{font-size:42px;font-weight:600}
 .wgrid.many .wcell .n{font-size:11px}
 #s-pre .inst,#s-post .inst{font-size:23px}
+/* 词表页上下留白收紧一点，保证 16 词的 4×4 网格 + 说明 + 按钮一屏放得下 */
+#s-pre,#s-post{padding-top:12px;padding-bottom:12px;gap:10px}
+#s-pre .panel-card,#s-post .panel-card{padding:22px 40px;gap:10px}
 
-/* ---------- 示范页：图片位（预留） ---------- */
-.artwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0}
-.artwrap.grow{flex:1}
-.art{width:620px;height:350px;display:grid;place-items:center;border-radius:20px;overflow:hidden}
-.art.empty{border:4px dashed #c3d3ea;background:repeating-linear-gradient(135deg,#f7fafe 0 14px,#eef4fd 14px 28px)}
-.art.empty .ph{text-align:center;color:#8298b8;font-size:19px;line-height:1.7}
-.art.empty .ph b{display:block;font-size:23px;color:#5d7797;margin-bottom:4px}
-.art.empty .ph code{font-family:ui-monospace,Consolas,monospace;font-size:16px;background:#fff;border:1px solid #dbe6f4;border-radius:6px;padding:2px 8px;color:#48627f}
-.art img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-
+/* ---------- 示范页：词语 + 带调拼音 + 意语（无图片，居中放大） ---------- */
+.wordstage{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .word{font-size:96px;font-weight:800;letter-spacing:8px;line-height:1.1}
 .pinyin{font-size:28px;color:var(--muted);letter-spacing:2px}
+.wordstage .word{font-size:158px;letter-spacing:16px}
+.wordstage .pinyin{font-size:62px;color:#3d5273;letter-spacing:5px}
+.wordstage .itword{font-size:46px;margin-top:4px}
 .demo-count{font-size:22px;color:var(--muted)}
 .demo-count b{color:var(--blue);font-size:30px}
 
 /* ---------- 练习页：只放词语 / 拼音 / 意语释义 ---------- */
 .wordcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:0}
-.word.xl{font-size:168px;letter-spacing:14px;line-height:1.05}
-.pinyin.big{font-size:46px;letter-spacing:3px;color:#3d5273}
-.itword{font-size:40px;color:#6b7f9c;font-style:italic;letter-spacing:.5px;margin-top:2px}
+.word.xl{font-size:196px;letter-spacing:16px;line-height:1.05}
+.pinyin.big{font-size:62px;letter-spacing:4px;color:#3d5273}
+.itword{font-size:46px;color:#6b7f9c;font-style:italic;letter-spacing:.5px;margin-top:2px}
 
 .phase-box{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .phase{font-size:52px;font-weight:800;letter-spacing:3px;color:var(--blue);line-height:1.15}
