@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.2';
+  const VERSION = 'v8.3';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
@@ -107,9 +107,14 @@
       it: 'Leggi le parole qui sotto e registra con il registratore del telefono; poi salva il file con il nome indicato.'
     },
     final: {
-      file: 'assets/audio/vo/final.mp3', dur: 26,
-      zh: '请大家点击完成打卡，然后找到系统录制好的视频文件，将文件重命名之后发送到我的邮箱。本次训练到此全部结束，大家可以关闭系统。谢谢！',
-      it: 'Premi «Confermo» per la presenza, poi scarica il video, rinominalo e invialo alla mia email. L\'allenamento è terminato: grazie!'
+      file: 'assets/audio/vo/final.mp3', dur: 22,
+      zh: '训练已经全部结束。请点击页面上的下载视频按钮，把录制好的视频按照页面显示的文件名重新命名，然后连同前测、后测的录音一起发送到老师的邮箱。发送完成之后，请点击页面下方的已完成打卡按钮。',
+      it: 'L\'allenamento è finito. Premi «Scarica il video», rinomina il file video con il nome indicato nella pagina, poi invialo insieme alle registrazioni pre e post all\'email dell\'insegnante. Quando hai inviato, premi «Presenza confermata».'
+    },
+    end: {
+      file: 'assets/audio/vo/end.mp3', dur: 6,
+      zh: '本次训练到此全部结束，大家可以关闭系统。谢谢大家！',
+      it: 'La sessione è terminata: puoi chiudere la pagina. Grazie!'
     }
   };
 
@@ -132,8 +137,8 @@
       it: 'Leggi ad alta voce le parole, registra con il telefono e salva il file con il nome indicato.'
     },
     finalInst: {
-      zh: '训练已全部结束。请先点击完成打卡，然后下载系统录好的视频，重命名后连同前测、后测录音一起发到下面的邮箱。',
-      it: 'Allenamento terminato. Conferma la presenza, scarica il video registrato, rinominalo e invialo insieme alle registrazioni pre e post.'
+      zh: '训练已全部结束。请按顺序完成下面三步：① 下载视频 ② 重命名后连同前测、后测录音发到邮箱 ③ 点击「已完成打卡」。',
+      it: 'Allenamento terminato. Segui questi tre passi: ① scarica il video ② rinominalo e invialo con le registrazioni pre e post ③ premi «Presenza confermata».'
     },
     hintListen: {
       zh: '听完示范音，马上进入第一次哼鸣。',
@@ -152,33 +157,8 @@
     phaseRead: { zh: '第{n}次发音', it: 'Pronuncia n. {n}' }
   };
 
-  /* ---------- 素材位清单（驱动「素材清单」面板 + 底栏提示） ---------- */
-  function buildSlots(words) {
-    const out = [];
-    words.forEach((w) => {
-      out.push({
-        type: '示范页图片', path: w.img, use: '词「' + w.text + '」示范页居中大图（练习页不用图）',
-        spec: 'PNG · 透明底或纯白底 · 正方形或 3:2 · 长边 ≥1200px · 可选', word: w.text, required: false
-      });
-    });
-    words.forEach((w) => {
-      out.push({
-        type: '词语示范音', path: w.audio, use: '词「' + w.text + '」示范读音（示范页 4 次 / 练习页听 1 次）',
-        spec: 'MP3 44.1kHz 单声道 · 只念一遍 · 0.6–1.5 秒', word: w.text, required: true
-      });
-    });
-    Object.keys(VO).forEach((k) => {
-      out.push({
-        type: '语音指导语', path: VO[k].file, use: '「' + VO[k].zh.slice(0, 16) + '…」',
-        spec: 'MP3 44.1kHz 单声道 · 语速稍慢 · 约 ' + VO[k].dur + ' 秒（缺文件时暂用中文朗读占位）',
-        key: k, required: true
-      });
-    });
-    return out;
-  }
-
   global.V8Media = {
-    VERSION, API, EMAIL, WORDS, TEST_WORDS, ORDERS, VO, TEXT, buildSlots,
+    VERSION, API, EMAIL, WORDS, TEST_WORDS, ORDERS, VO, TEXT,
     /* set: 'test' | 1..6 */
     wordsOf(set) {
       if (String(set) === 'test') return TEST_WORDS.slice();

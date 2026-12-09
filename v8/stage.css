@@ -171,16 +171,6 @@ h1{margin:0;font-size:44px;letter-spacing:1px}
 .ver{font-size:13px;opacity:.6}
 
 /* ---------- 素材清单 ---------- */
-.slotpanel{position:absolute;inset:76px 0 40px 0;background:rgba(248,251,255,.98);padding:20px 44px;overflow:hidden;display:flex;flex-direction:column;gap:10px;z-index:20;border-top:3px solid var(--blue)}
-.sp-head{display:flex;align-items:center;gap:16px;font-size:20px}
-.sp-head .dim{font-size:16px}
-.sp-head .mini{margin-left:auto}
-.sp-body{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;align-content:start}
-.slot{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:15px;line-height:1.35;border-bottom:1px dashed var(--line);padding:4px 0}
-.slot .ok{color:var(--green);font-weight:700}
-.slot .no{color:var(--red);font-weight:700}
-.slot .p{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#48627f;word-break:break-all}
-.slot .m{color:var(--muted);font-size:13px}
 
 .rotate{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0c1220f2;color:#fff;font-size:26px;line-height:1.7;z-index:99}
 .rotate small{font-size:18px;color:#93a6c0}

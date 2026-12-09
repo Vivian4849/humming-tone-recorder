@@ -3,3 +3,5 @@
 Thumbs.db
 output/
 *.docx
+v8/.*.ref/
+v8/*.xlsx

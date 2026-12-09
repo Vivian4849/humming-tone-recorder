@@ -170,6 +170,7 @@ async function vo(key, run) {
 }
 
 function markMissing(path) {
+  if (!S.debug) return;          /* 正常使用时不给学生看调试提示；加 ?debug=1 才显示 */
   const el = $('assetHint');
   if (!el) return;
   el.textContent = '♪ 缺指导语音频，暂用中文朗读：' + path;
@@ -408,16 +409,19 @@ function toFinal() {
   txt($('finalId'), '会话 ID / ID sessione: ' + S.sid);
   log('step_final');
   const run = ++RUN;
-  playUrl(M.VO.final.file, M.VO.final.dur, run).then((ok) => {
-    if (!ok) { ASTAT[M.VO.final.file] = 'err'; markMissing(M.VO.final.file); speak(M.VO.final.zh, M.VO.final.dur, RUN); }
-  });
+  /* 两条语音接力：①「下载视频 → 重命名 → 发邮件 → 点已完成打卡」 ②「本次训练结束，谢谢」 */
+  (async () => {
+    await vo('final', run); if (run !== RUN) return;
+    await wait(500, run); if (run !== RUN) return;
+    await vo('end', run);
+  })();
 }
 
 function onCheckin() {
   if (S.checked) return;
   S.checked = true;
   $('btnCheckin').disabled = true;
-  biBtn($('btnCheckin'), '已完成打卡', 'Presenza confermata');
+  biBtn($('btnCheckin'), '打卡已记录', 'Presenza registrata');
   log('checkin');
   pushSession();
   stopVideo();
@@ -509,40 +513,6 @@ function download(blob, name) {
   toast('已开始下载 / Download avviato');
 }
 
-/* ================= 素材清单面板 ================= */
-let probed = null;
-function openSlots() {
-  const panel = $('slotPanel');
-  panel.classList.remove('hidden');
-  const slots = M.buildSlots(S.words);
-  const body = $('spBody');
-  body.innerHTML = slots.map((s, i) =>
-    '<div class="slot" id="slot' + i + '"><span class="q">…</span><div><b>' + s.type + '</b> · ' + s.use +
-    '<div class="p">' + s.path + '</div><div class="m">' + s.spec + '</div></div></div>').join('');
-  if (!probed) {
-    probed = {};
-    Promise.all(slots.map((s) => fetch(s.path, { method: 'HEAD', cache: 'no-store' })
-      .then((r) => { probed[s.path] = r.ok; })
-      .catch(() => { probed[s.path] = false; }))).then(paintSlots);
-  } else {
-    paintSlots();
-  }
-  function paintSlots() {
-    let ok = 0;
-    slots.forEach((s, i) => {
-      const row = $('slot' + i);
-      if (!row) return;
-      const has = !!probed[s.path];
-      if (has) ok++;
-      row.querySelector('.q').className = 'q ' + (has ? 'ok' : 'no');
-      row.querySelector('.q').textContent = has ? '✔' : '✘';
-    });
-    const need = slots.filter((s) => s.required).length;
-    const haveNeed = slots.filter((s) => s.required && probed[s.path]).length;
-    txt($('spStat'), '已就位 ' + ok + ' / ' + slots.length + ' 个素材位 · 必需 ' + haveNeed + ' / ' + need);
-  }
-}
-
 /* ================= 启动 ================= */
 function boot() {
   fit();
@@ -554,8 +524,6 @@ function boot() {
   show('s-start');
 
   $('btnSkipBeat').onclick = () => { S.skips++; log('skip_beat'); advance(); };
-  $('btnSlots').onclick = openSlots;
-  $('btnSlotsClose').onclick = () => $('slotPanel').classList.add('hidden');
 
   $('btnStart').onclick = onStart;
   $('btnPreDone').onclick = () => { log('pre_done'); S.wi = 0; toDemo(); };
