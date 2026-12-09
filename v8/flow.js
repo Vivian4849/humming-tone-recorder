@@ -18,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 const SEG = 15;                                   /* 每段哼鸣/发音的秒数 */
 const STAGE_W = 1600, STAGE_H = 900;
 
-/* 12 段：4 示范 + 4 哼 + 4 读 */
+/* 12 段：示范 4 次 + （哼鸣 15 秒 → 发音 15 秒）× 4 组 */
 const BEATS = (function () {
   const a = [];
   for (let i = 1; i <= 4; i++) a.push({ k: 'demo', i: i });
