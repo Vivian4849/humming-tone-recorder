@@ -296,7 +296,7 @@ function renderDots() {
 }
 
 /* 一段的执行顺序：
- *   示范段：语音「请听第 N 次示范音」→ 词语朗读音频
+ *   示范段：只在第 1 次前播一条「接下来听到四次示范读音」→ 连续 4 次词语音频（中间不再插提示）
  *   哼/读段：语音「请进行第 N 次哼鸣/发音」→ 15 秒倒计时 */
 async function runBeat() {
   const run = ++RUN;
@@ -304,11 +304,14 @@ async function runBeat() {
   renderBeat();
 
   if (b.k === 'demo') {
-    await vo('demo' + b.i, run); if (run !== RUN) return;
+    /* 四次示范共用一条提示，且只在第一次播放前出现一次 */
+    if (b.i === 1) {
+      await vo('demo1', run); if (run !== RUN) return;
+    }
     waitBadge(false);
     const w = S.words[S.wi];
     await playUrl(aud(w), 1.6, run); if (run !== RUN) return;
-    await wait(450, run); if (run !== RUN) return;
+    /* 连续播放：中间不留 450ms 停顿，也不再插第 2/3/4 次提示 */
     S.beats++; advance();
     return;
   }

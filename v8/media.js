@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.6';
+  const VERSION = 'v8.7';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
@@ -97,13 +97,13 @@
       zh: '接下来我们将进行哼鸣和发音练习。听到词语之后，你们有十五秒的时间进行声调的哼鸣，然后有十五秒的时间进行发音；倒计时会显示在画面的右上方。每个词语需要哼鸣四次、发音四次，每一段开始之前都会有单独的语音提示。在我提示开始之前，请不要进行任何操作。现在请打开手机自带录音APP并全程保持录音状态，直到所有的训练结束。',
       it: 'Ora iniziamo l\'esercizio di humming e di pronuncia. Dopo aver ascoltato la parola, avete quindici secondi per il humming del tono, poi quindici secondi per la pronuncia; il conto alla rovescia è in alto a destra. Per ogni parola farete quattro humming e quattro pronunce, e ogni fase è preceduta da un segnale vocale separato. Prima che io dia il via, non fate nulla. Ora aprite l\'app di registrazione del telefono e tenetela attiva fino alla fine dell\'allenamento.' },
 
-    { n: '03', key: 'demo1',    dur: 3,  sc: '每词第 1 段 · 示范音',
-      zh: '请听第一次示范音。', it: 'Ascolta il modello. Prima volta.' },
-    { n: '04', key: 'demo2',    dur: 3,  sc: '每词第 2 段 · 示范音',
+    { n: '03', key: 'demo1',    dur: 5,  sc: '每词示范段开始前 · 只播一次',
+      zh: '接下来你们将听到四次这个词语的示范读音。', it: 'Ora ascolterete quattro volte la pronuncia di questa parola.' },
+    { n: '04', key: 'demo2',    dur: 3,  sc: '已停用：第 2 次示范直接播音频',
       zh: '请听第二次示范音。', it: 'Ascolta il modello. Seconda volta.' },
-    { n: '05', key: 'demo3',    dur: 3,  sc: '每词第 3 段 · 示范音',
+    { n: '05', key: 'demo3',    dur: 3,  sc: '已停用：第 3 次示范直接播音频',
       zh: '请听第三次示范音。', it: 'Ascolta il modello. Terza volta.' },
-    { n: '06', key: 'demo4',    dur: 3,  sc: '每词第 4 段 · 示范音',
+    { n: '06', key: 'demo4',    dur: 3,  sc: '已停用：第 4 次示范直接播音频',
       zh: '请听第四次示范音。', it: 'Ascolta il modello. Quarta volta.' },
 
     { n: '07', key: 'hum1',     dur: 3,  sc: '每词第 5 段 · 哼鸣 1',
