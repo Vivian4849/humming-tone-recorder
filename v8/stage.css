@@ -177,6 +177,10 @@ h1{margin:0;font-size:44px;letter-spacing:1px}
 .assethint.ok{color:#0b6b4a;background:var(--green-soft)}
 .assethint:empty{display:none}
 .ftr-right{display:flex;align-items:center;gap:18px}
+/* 后台连接指示灯：绿=已连接，红=没连上（避免后台静默丢记录） */
+.api-pill{display:inline-flex;align-items:center;font-size:13px;line-height:1.1;padding:3px 12px;border-radius:999px;background:#eef2f8;color:#5a6a80;border:1px solid #dde5f0}
+.api-pill.ok{background:#e8f6ee;color:#0b6b4a;border-color:#bfe3cf}
+.api-pill.bad{background:#fdeaea;color:#b4322f;border-color:#f3c9c9;font-weight:700}
 .ver{font-size:13px;opacity:.6}
 
 /* ---------- 素材清单 ---------- */

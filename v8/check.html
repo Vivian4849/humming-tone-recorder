@@ -3,108 +3,256 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>后端连接自检 · 汉语哼鸣采集系统</title>
+<title>后端自检 · 汉语哼鸣采集系统</title>
 <style>
-  :root { --bg:#f5f7fb; --card:#fff; --ink:#1a2433; --dim:#61718a; --blue:#1f4fd8; --ok:#0f8a4d; --warn:#b06d00; --line:#dbe3ef; }
+  :root { --bg:#f5f7fb; --card:#fff; --ink:#1a2433; --dim:#61718a; --blue:#1f4fd8; --ok:#0f8a4d; --warn:#b06d00; --bad:#c02b26; --line:#dbe3ef; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
-  .wrap { max-width:760px; margin:0 auto; padding:28px 18px 60px; }
-  h1 { font-size:22px; margin:0 0 6px; }
-  .sub { color:var(--dim); font-size:13px; line-height:1.7; margin:0 0 20px; }
+  .wrap { max-width:820px; margin:0 auto; padding:28px 18px 70px; }
+  h1 { font-size:23px; margin:0 0 6px; }
+  .sub { color:var(--dim); font-size:13px; line-height:1.75; margin:0 0 18px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:14px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
-  button { border:0; border-radius:9px; padding:11px 18px; font-size:15px; cursor:pointer; background:var(--blue); color:#fff; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input[type=text] { flex:1 1 420px; min-width:260px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; font-size:13px; font-family:inherit; color:var(--ink); }
+  button { border:0; border-radius:9px; padding:11px 16px; font-size:14px; cursor:pointer; background:var(--blue); color:#fff; font-family:inherit; }
   button.ghost { background:#eaf0ff; color:var(--blue); }
+  button.go { background:#0f8a4d; }
   button:disabled { opacity:.5; cursor:default; }
-  #status { font-size:14px; color:var(--dim); min-height:20px; }
+  .status { font-size:14px; line-height:1.7; margin-top:12px; color:var(--dim); }
   .ok { color:var(--ok); font-weight:700; }
   .warn { color:var(--warn); font-weight:700; }
-  dl { display:grid; grid-template-columns:110px 1fr; gap:8px 12px; margin:14px 0 0; font-size:14px; }
+  .bad { color:var(--bad); font-weight:700; }
+  dl { display:grid; grid-template-columns:120px 1fr; gap:8px 12px; margin:12px 0 0; font-size:14px; }
   dt { color:var(--dim); }
   dd { margin:0; word-break:break-all; }
   pre { background:#0f1b2d; color:#d7e3f5; padding:12px; border-radius:8px; font-size:12px; overflow:auto; margin:12px 0 0; }
-  .tip { border-left:3px solid var(--blue); background:#f2f6ff; padding:10px 12px; font-size:13px; line-height:1.8; color:#33415c; border-radius:0 8px 8px 0; }
+  .tip { border-left:3px solid var(--blue); background:#f2f6ff; padding:10px 12px; font-size:13px; line-height:1.85; color:#33415c; border-radius:0 8px 8px 0; }
   .tip b { color:var(--blue); }
+  .tip code { background:#e6ecfb; padding:1px 5px; border-radius:4px; }
+  .why { font-size:13px; line-height:1.9; color:#4a5a75; background:#fbfcfe; border:1px dashed var(--line); border-radius:9px; padding:10px 12px; margin-top:10px; display:none; }
+  .why.on { display:block; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>后端连接自检</h1>
-  <p class="sub">这个页面用来确认：学生端正在使用的 Apps Script 部署是否活着，以及它到底把数据写进哪一个 Google 表格。<br>页面本身不读写任何数据，只是发两个只读查询。</p>
+  <h1>后端自检</h1>
+  <p class="sub">三步走完就知道问题在哪：<b>① 部署活着吗 → ② 它写哪张表 → ③ 真能写进去吗</b>。<br>
+     第 ③ 步会真的往「行为日志」写一行测试记录，所以它能给你确定答案。</p>
 
   <div class="card">
+    <h2>0 · 这次要测的部署网址</h2>
     <div class="row">
-      <button id="btnPing">① 检查连接</button>
-      <button id="btnWho" class="ghost">② 查看绑定的是哪个表格</button>
+      <input id="api" type="text" spellcheck="false">
+      <button id="btnReset" class="ghost">恢复默认</button>
     </div>
-    <div id="status">尚未检查。建议先点「检查连接」。</div>
-    <div id="result"></div>
+    <div class="status" id="apiHint"></div>
+  </div>
+
+  <div class="card">
+    <h2>① 部署活着吗</h2>
+    <div class="row"><button id="btnPing">检查连接</button></div>
+    <div class="status" id="s1">尚未检查。</div>
+    <div class="why" id="w1"></div>
+  </div>
+
+  <div class="card">
+    <h2>② 它写进哪张表</h2>
+    <div class="row"><button id="btnWho" class="ghost">查看绑定表格</button></div>
+    <div class="status" id="s2">尚未查询。</div>
+    <div id="r2"></div>
+    <div class="why" id="w2"></div>
+  </div>
+
+  <div class="card">
+    <h2>③ 真能写进去吗（会写入一行测试记录）</h2>
+    <div class="row"><button id="btnWrite" class="go">写入测试并回读</button></div>
+    <div class="status" id="s3">尚未测试。</div>
+    <div id="r3"></div>
+    <div class="why" id="w3"></div>
+  </div>
+
+  <div class="card">
+    <h2>④ 改绑表格（数据写错表时用这个）</h2>
+    <div class="row">
+      <button id="btnList" class="ghost">列出我的哼鸣表格</button>
+      <button id="btnBindAuto" class="go">绑定到「采集数据1」</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="bindId" type="text" placeholder="或者手动粘表格 ID（网址里 /d/ 与 /edit 之间那段）">
+      <button id="btnBindId" class="ghost">按这个 ID 绑定</button>
+    </div>
+    <div class="status" id="s4">尚未操作。</div>
+    <div id="r4"></div>
+    <div class="why" id="w4"></div>
   </div>
 
   <div class="card">
     <div class="tip">
-      <b>② 需要先更新一次后端代码才有效。</b><br>
-      如果你还没把新版 <code>Code.gs</code> 粘进 Apps Script 并重新部署，点 ② 会返回「unknown action」，这表示代码还是旧版，不是部署坏了。<br>
-      更新方式：Apps Script 里全选粘贴新代码 → 部署 → <b>管理部署</b> → 铅笔图标 → 版本选「新版本」→ 部署。这样网址不变。
+      <b>看到结果怎么判断：</b><br>
+      · ① 超时/加载失败 → 网址不对（重新部署换了网址）、或部署权限不是「任何人」、或网络打不开 Google。<br>
+      · ② 表格名不是「汉语哼鸣数据采集1」→ 数据写进别的表了，按下面办法把 ID 指过去。<br>
+      · ② 显示「没有绑定表格」→ 脚本是独立脚本，写入会自动新建一张空表，正是"后台没记录"的典型原因。<br>
+      · ③ 写入前 = 写入后 → 写不进去（多半是权限或配额）；③ 成功但学生端仍无记录 → 学生端网址是旧的，或学生没走完全流程。
     </div>
   </div>
 </div>
 
 <script>
-const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
 const $ = (id) => document.getElementById(id);
+const jsonp = (url, action, timeoutMs) => new Promise((resolve, reject) => {
+  const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
+  const s = document.createElement('script');
+  let done = false;
+  const clean = () => { try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+  const tm = setTimeout(() => { if (done) return; done = true; clean(); reject(new Error('超时：' + Math.round((timeoutMs || 20000) / 1000) + ' 秒没有响应')); }, timeoutMs || 20000);
+  window[cb] = (d) => { if (done) return; done = true; clearTimeout(tm); clean(); resolve(d); };
+  s.onerror = () => { if (done) return; done = true; clearTimeout(tm); clean(); reject(new Error('加载失败（网址错、权限不是「任何人」、或网络打不开 Google）')); };
+  s.src = url + '?action=' + encodeURIComponent(action) + '&callback=' + cb + '&_=' + Date.now();
+  document.body.appendChild(s);
+});
+const why = (id, html) => { const el = $(id); el.innerHTML = html; el.classList.add('on'); };
+const pre = (o) => '<pre>' + JSON.stringify(o, null, 2).replace(/</g, '&lt;') + '</pre>';
+const api = () => $('api').value.trim();
 
-function jsonp(action, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
-    const s = document.createElement('script');
-    let done = false;
-    const clean = () => { try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
-    const tm = setTimeout(() => { if (done) return; done = true; clean(); reject(new Error('超时：15 秒没有响应')); }, timeoutMs || 15000);
-    window[cb] = (data) => { if (done) return; done = true; clearTimeout(tm); clean(); resolve(data); };
-    s.onerror = () => { if (done) return; done = true; clearTimeout(tm); clean(); reject(new Error('脚本加载失败（可能是网络或部署权限）')); };
-    s.src = API + '?action=' + encodeURIComponent(action) + '&callback=' + cb + '&_=' + Date.now();
-    document.body.appendChild(s);
-  });
-}
+$('api').value = DEFAULT_API;
+$('apiHint').innerHTML = '默认网址就是学生端内置的那一条。如果你重新部署后拿到了新网址，把它粘到上面再测。';
 
-function show(obj) { $('result').innerHTML = '<pre>' + JSON.stringify(obj, null, 2).replace(/</g, '&lt;') + '</pre>'; }
+$('btnReset').onclick = () => { $('api').value = DEFAULT_API; $('apiHint').textContent = '已恢复默认。'; };
 
 $('btnPing').onclick = async () => {
-  $('btnPing').disabled = true; $('status').textContent = '正在连接…'; $('result').innerHTML = '';
+  $('btnPing').disabled = true;
+  $('s1').textContent = '正在连接…';
+  $('w1').classList.remove('on');
   try {
-    const d = await jsonp('ping', 15000);
-    $('status').innerHTML = d && d.ok ? '<span class="ok">连接正常</span> — 部署活着，学生端可以写入。' : '<span class="warn">有响应，但返回异常</span>';
-    show(d);
+    const d = await jsonp(api(), 'ping', 15000);
+    if (d && d.ok) {
+      $('s1').innerHTML = '<span class="ok">部署活着</span> — 服务器时间 ' + (d.time || '');
+      $('w1').classList.remove('on');
+    } else {
+      $('s1').innerHTML = '<span class="warn">有响应但内容不对</span> ' + pre(d);
+    }
   } catch (e) {
-    $('status').innerHTML = '<span class="warn">连接失败</span> — ' + e.message;
+    $('s1').innerHTML = '<span class="bad">连接失败</span> — ' + e.message;
+    why('w1', '<b>先解决这个，后面两步都会失败。</b><br>① 确认网址就是「管理部署」里那条（重新部署若点了「新建部署」，网址会变）；<br>② 部署设置里「有权访问者」必须是<b>任何人 / Anyone</b>，不能是「仅我自己」或「任何有 Google 账号的人」；<br>③ 换个网络试（有些校园网/代理打不开 script.google.com）。');
   } finally { $('btnPing').disabled = false; }
 };
 
 $('btnWho').onclick = async () => {
-  $('btnWho').disabled = true; $('status').textContent = '正在查询绑定的表格…'; $('result').innerHTML = '';
+  $('btnWho').disabled = true;
+  $('s2').textContent = '正在查询…';
+  $('r2').innerHTML = ''; $('w2').classList.remove('on');
   try {
-    const d = await jsonp('whoami', 20000);
+    const d = await jsonp(api(), 'whoami', 20000);
     if (d && d.ok && d.sheetName) {
       const rows = d.lastRows || {};
       const lines = Object.keys(rows).map(k => k + '：' + rows[k] + ' 行').join('<br>');
-      $('status').innerHTML = '<span class="ok">当前绑定的表格是「' + d.sheetName + '」</span>';
-      $('result').innerHTML =
+      $('s2').innerHTML = '<span class="ok">绑定的表格是「' + d.sheetName + '」</span>' + (d.bound ? '（脚本就绑在这张表里）' : '');
+      $('r2').innerHTML =
         '<dl><dt>表格名称</dt><dd><b>' + d.sheetName + '</b></dd>' +
         '<dt>表格 ID</dt><dd>' + (d.boundSheetId || '—') + '</dd>' +
-        '<dt>工作表</dt><dd>' + (lines || '—') + '</dd></dl>' +
-        (d.sheetUrl ? '<p style="margin:12px 0 0"><a href="' + d.sheetUrl + '" target="_blank" rel="noopener">打开这个表格</a></p>' : '') +
-        '<pre>' + JSON.stringify(d, null, 2).replace(/</g, '&lt;') + '</pre>';
+        '<dt>工作表行数</dt><dd>' + (lines || '—') + '</dd>' +
+        '<dt>最近一条日志</dt><dd>' + (d.lastLogAt || '（空）') + ' ' + (d.lastLogEvent || '') + '</dd></dl>' +
+        (d.sheetUrl ? '<p style="margin:12px 0 0"><a href="' + d.sheetUrl + '" target="_blank" rel="noopener">打开这张表</a></p>' : '') +
+        pre(d);
+      if (d.sheetName.indexOf('1') === -1 && d.sheetName.indexOf('2') === -1) {
+        why('w2', '这张表的名称看起来不是你要的那张。到 Apps Script → 项目设置 → 脚本属性，把 <code>HUMMING_SHEET_ID</code> 改成「汉语哼鸣数据采集1」的 ID（网址里 /d/ 与 /edit 之间那段），保存后立刻生效。');
+      }
     } else if (d && d.hint) {
-      $('status').innerHTML = '<span class="warn">脚本还没有绑定表格</span> — 下次写入会自动新建一个叫「汉语哼鸣采集数据」的表。';
-      show(d);
+      $('s2').innerHTML = '<span class="bad">脚本没有绑定表格</span> — 这正是"后台没记录"的典型原因。';
+      $('r2').innerHTML = pre(d);
+      why('w2', '现在每次写入都会<b>自动新建一张空表</b>「汉语哼鸣采集数据」，你打开的那张「数据采集1」永远不会有数据。<br>修法二选一：<br>① 把这段代码放进<b>「数据采集1」里的</b> Apps Script（表格 → 扩展程序 → Apps Script），新版代码会自动写回这张表；<br>② 或在 项目设置 → 脚本属性 里加 <code>HUMMING_SHEET_ID</code> = 数据采集1 的表格 ID。');
     } else {
-      $('status').innerHTML = '<span class="warn">后端还是旧版代码</span> — 返回里没有 whoami，需要按上面说明更新一次。';
-      show(d);
+      $('s2').innerHTML = '<span class="warn">后端还是旧代码</span> — 返回里没有 whoami。';
+      $('r2').innerHTML = pre(d);
+      why('w2', '说明粘进 Apps Script 的不是这版代码，或者部署的还是旧版本：部署 → <b>管理部署</b> → 铅笔 → 版本选「新版本」→ 部署。');
     }
   } catch (e) {
-    $('status').innerHTML = '<span class="warn">查询失败</span> — ' + e.message;
+    $('s2').innerHTML = '<span class="bad">查询失败</span> — ' + e.message;
   } finally { $('btnWho').disabled = false; }
+};
+
+const bindCall = async (sheet) => {
+  $('btnBindAuto').disabled = $('btnBindId').disabled = true;
+  $('s4').textContent = '正在改绑…';
+  $('r4').innerHTML = ''; $('w4').classList.remove('on');
+  try {
+    const d = await jsonp(api() + '&sheet=' + encodeURIComponent(sheet), 'bind', 30000);
+    if (d && d.ok) {
+      $('s4').innerHTML = '<span class="ok">已改绑到「' + d.sheetName + '」</span> — 之后所有写入都会进这张表。';
+      $('r4').innerHTML = '<dl><dt>表格名称</dt><dd><b>' + d.sheetName + '</b></dd>' +
+        '<dt>行数</dt><dd>行为日志 ' + d.logRows + ' 行 · 会话 ' + d.sessionRows + ' 行</dd></dl>' +
+        (d.sheetUrl ? '<p style="margin:12px 0 0"><a href="' + d.sheetUrl + '" target="_blank" rel="noopener">打开这张表</a></p>' : '') +
+        '<p style="margin:12px 0 0;font-size:13px;color:#4a5a75">接着点第 ③ 步「写入测试并回读」确认一次，然后让学刷新学生页。</p>';
+      why('w4', '改绑只影响之后的写入，之前写进旧表的数据不会自动搬过来。如果旧表里还有要保留的记录，去 Google 云端硬盘的回收站把它恢复出来再导出。');
+    } else {
+      $('s4').innerHTML = '<span class="warn">改绑失败</span>';
+      $('r4').innerHTML = pre(d);
+    }
+  } catch (e) {
+    $('s4').innerHTML = '<span class="bad">改绑失败</span> — ' + e.message;
+    why('w4', '如果提示 unknown action，说明 Apps Script 里的代码还是旧版，需要重新粘贴并部署「新版本」。');
+  } finally { $('btnBindAuto').disabled = $('btnBindId').disabled = false; }
+};
+
+$('btnList').onclick = async () => {
+  $('btnList').disabled = true;
+  $('s4').textContent = '正在列出…'; $('r4').innerHTML = '';
+  try {
+    const d = await jsonp(api(), 'listbooks', 30000);
+    if (d && d.ok) {
+      const cur = d.boundSheetId || '';
+      const rows = (d.books || []).map(b =>
+        '<tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f8">' + b.name +
+        (b.id === cur ? ' <b style="color:#1f4fd8">← 当前绑定</b>' : '') + '</td>' +
+        '<td style="padding:6px 8px;border-bottom:1px solid #eef2f8;font-size:12px;color:#61718a">' + b.id + '</td></tr>').join('');
+      $('s4').innerHTML = '<span class="ok">找到 ' + (d.books || []).length + ' 张</span>';
+      $('r4').innerHTML = d.books && d.books.length
+        ? '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px">' + rows + '</table>'
+        : pre(d);
+    } else {
+      $('s4').innerHTML = '<span class="warn">列不出来</span>';
+      $('r4').innerHTML = pre(d);
+    }
+  } catch (e) {
+    $('s4').innerHTML = '<span class="bad">失败</span> — ' + e.message;
+    why('w4', '如果提示 unknown action，说明 Apps Script 里的代码还是旧版。');
+  } finally { $('btnList').disabled = false; }
+};
+
+$('btnBindAuto').onclick = () => bindCall('auto');
+$('btnBindId').onclick = () => {
+  const id = $('bindId').value.trim();
+  if (!id) { $('s4').textContent = '先粘一个表格 ID。'; return; }
+  bindCall(id);
+};
+
+$('btnWrite').onclick = async () => {
+  $('btnWrite').disabled = true;
+  $('s3').textContent = '正在写入…';
+  $('r3').innerHTML = ''; $('w3').classList.remove('on');
+  try {
+    const d = await jsonp(api(), 'selftest', 25000);
+    if (d && d.ok) {
+      if (d.wrote) {
+        $('s3').innerHTML = '<span class="ok">写入成功</span> — 「行为日志」从 ' + d.before + ' 行变成 ' + d.after + ' 行，写进了「' + d.sheetName + '」。';
+        why('w3', '后端没问题。如果学生做完仍然看不到记录，那就是学生端的问题：<br>① 学生打开的是旧链接（v4 的 <code>/index.html</code>）而不是 <code>/v8/index.html</code>；<br>② 学生没走到有日志的步骤（至少要过前测页）；<br>③ 学生手机网络屏蔽了 script.google.com。');
+      } else {
+        $('s3').innerHTML = '<span class="bad">没写进去</span> — 前后都是 ' + d.before + ' 行。';
+        why('w3', '能读到接口但写不进去，通常是：表格是只读共享、执行身份不是「我」、或当天配额用完。');
+      }
+      $('r3').innerHTML = '<dl><dt>写入到</dt><dd><b>' + d.sheetName + '</b></dd>' +
+        '<dt>行为日志</dt><dd>' + d.before + ' → ' + d.after + ' 行</dd></dl>' +
+        (d.sheetUrl ? '<p style="margin:12px 0 0"><a href="' + d.sheetUrl + '" target="_blank" rel="noopener">打开这张表看最后一行</a></p>' : '') +
+        pre(d);
+    } else {
+      $('s3').innerHTML = '<span class="warn">返回异常</span>';
+      $('r3').innerHTML = pre(d);
+    }
+  } catch (e) {
+    $('s3').innerHTML = '<span class="bad">写入失败</span> — ' + e.message;
+  } finally { $('btnWrite').disabled = false; }
 };
 </script>
 </body>

@@ -471,6 +471,41 @@ function log(event) {
     }).catch(function () {});
   } catch (e) {}
 }
+/* 启动时探一次后端：连不上就在页脚亮红灯，避免「学生做完了、后台没记录」这种哑失败 */
+function probeApi() {
+  const pill = $('apiPill');
+  const hint = $('assetHint');
+  if (!pill) return;
+  if (!S.api) {
+    pill.textContent = '未配置后台 / Nessun backend';
+    pill.className = 'api-pill bad';
+    return;
+  }
+  pill.textContent = '后台检测中… / Verifica…';
+  pill.className = 'api-pill';
+  const cb = 'hb_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
+  const sc = document.createElement('script');
+  let done = false;
+  const fin = (ok, why) => {
+    if (done) return;
+    done = true;
+    clearTimeout(tm);
+    try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+    sc.remove();
+    pill.textContent = ok ? '后台已连接 / Backend OK' : '后台未连接 / Backend OFFLINE';
+    pill.className = 'api-pill ' + (ok ? 'ok' : 'bad');
+    if (!ok && hint) {
+      hint.textContent = '⚠ 后台没连上（' + why + '），这次记录可能存不下来';
+      hint.classList.remove('ok');
+    }
+  };
+  const tm = setTimeout(() => fin(false, '12 秒无响应'), 12000);
+  window[cb] = (d) => fin(!!(d && d.ok), '返回异常');
+  sc.onerror = () => fin(false, '脚本加载失败');
+  sc.src = S.api + '?action=ping&callback=' + cb + '&_=' + Date.now();
+  document.body.appendChild(sc);
+}
+
 function pushSession() {
   if (!S.api) return;
   try {
@@ -565,6 +600,7 @@ async function onStart() {
   bi2($('btnStart'), '开始', 'Inizia');
   pushSession();
   log('login');
+  probeApi();
   toPre();
 }
 

@@ -32,6 +32,63 @@ function doGet(e) {
   try {
     if (action === 'ping') {
       data = { ok: true, msg: 'connected', time: new Date().toISOString() };
+    } else if (action === 'selftest') {
+      /* 诊断：真的往「行为日志」写一行，再把写入前后的行数报出来。
+       * 用 GET 是为了让浏览器能读到返回值（学生端写入用的是 POST，读不到响应）。 */
+      var ssT = getSheet();
+      var shT = getSub('行为日志', HEAD_LOG);
+      var before = Math.max(0, shT.getLastRow() - 1);
+      appendLog({ ts: new Date().toISOString(), event: 'selftest_write', detail: '自检页手动写入', visible: '是' });
+      var after = Math.max(0, shT.getLastRow() - 1);
+      data = {
+        ok: true, sheetName: ssT.getName(), sheetId: ssT.getId(), sheetUrl: ssT.getUrl(),
+        before: before, after: after, wrote: after > before, time: new Date().toISOString()
+      };
+    } else if (action === 'listbooks') {
+      /* 诊断：列出云端硬盘里名字含「哼鸣」的 Google 表格（不含回收站） */
+      var it = DriveApp.searchFiles('mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false');
+      var books = [], guard = 0;
+      while (it.hasNext() && guard < 200) {
+        guard++;
+        var f = it.next();
+        var nm = f.getName();
+        if (nm.indexOf('哼鸣') !== -1) books.push({ id: f.getId(), name: nm, url: f.getUrl() });
+      }
+      data = {
+        ok: true, books: books,
+        boundSheetId: PropertiesService.getScriptProperties().getProperty(PROP_SHEET) || ''
+      };
+    } else if (action === 'bind') {
+      /* 把脚本改绑到指定表格：?action=bind&sheet=<表格ID> 或 ?action=bind&sheet=auto
+       * auto = 自动挑名字里带「采集数据1」的表；找不到就挑第一张含「哼鸣」的 */
+      var target = String(p.sheet || '').trim();
+      var props3 = PropertiesService.getScriptProperties();
+      if (target === 'auto') {
+        var it3 = DriveApp.searchFiles('mimeType = "application/vnd.google-apps.spreadsheet" and trashed = false');
+        var hit1 = null, hitAny = null, g3 = 0;
+        while (it3.hasNext() && g3 < 200) {
+          g3++;
+          var f3 = it3.next(), n3 = f3.getName();
+          if (!hit1 && n3.indexOf('采集数据1') !== -1) hit1 = f3;
+          if (!hitAny && n3.indexOf('哼鸣') !== -1) hitAny = f3;
+        }
+        target = (hit1 || hitAny) ? (hit1 || hitAny).getId() : '';
+      }
+      if (!target) {
+        data = { ok: false, msg: '没找到目标表格；请用 ?action=bind&sheet=<表格ID> 明确指定' };
+      } else {
+        var ssB = SpreadsheetApp.openById(target);
+        props3.setProperty(PROP_SHEET, target);
+        initSheets();
+        var shLog = ssB.getSheetByName('行为日志');
+        var shSes = ssB.getSheetByName('会话');
+        data = {
+          ok: true, sheetName: ssB.getName(), sheetId: target, sheetUrl: ssB.getUrl(),
+          logRows: shLog ? Math.max(0, shLog.getLastRow() - 1) : 0,
+          sessionRows: shSes ? Math.max(0, shSes.getLastRow() - 1) : 0,
+          msg: '已改绑，之后的写入都会进这张表'
+        };
+      }
     } else if (action === 'getConfig') {
       data = { ok: true, config: readConfig() };
     } else if (action === 'whoami') {
@@ -50,12 +107,19 @@ function doGet(e) {
             var sh = ss.getSheets()[i];
             data.lastRows[sh.getName()] = Math.max(0, sh.getLastRow() - 1);
           }
+          var logSh = ss.getSheetByName('行为日志');
+          if (logSh && logSh.getLastRow() > 1) {
+            data.lastLogAt = String(logSh.getRange(logSh.getLastRow(), 1).getValue());
+            data.lastLogEvent = String(logSh.getRange(logSh.getLastRow(), 7).getValue());
+          }
         } catch (err) {
           data.error = String(err && err.message || err);
         }
       } else {
         data.hint = '脚本属性里没有 HUMMING_SHEET_ID：下次写入会自动新建一个叫「汉语哼鸣采集数据」的表格';
       }
+      try { data.bound = !!SpreadsheetApp.getActiveSpreadsheet(); } catch (e2) { data.bound = false; }
+      data.serverTime = new Date().toISOString();
       data.scriptId = ScriptApp.getScriptId();
     } else {
       data = { ok: false, msg: 'unknown action' };
@@ -101,10 +165,21 @@ function checkPass(pass) {
 /* ---------- 表格基础 ---------- */
 function getSheet() {
   var props = PropertiesService.getScriptProperties();
+
+  /* 1) 脚本属性里明确指定的表格（教师端可以手动指定；指向已删除的表就丢弃） */
   var id = props.getProperty(PROP_SHEET);
   if (id) {
     try { return SpreadsheetApp.openById(id); } catch (e) { props.deleteProperty(PROP_SHEET); }
   }
+
+  /* 2) 如果这个 Apps Script 是「绑定在某张表格里」的（表格 → 扩展程序 → Apps Script），
+   *    优先写回它自己所在的那张表。否则会悄悄新建一张空表，数据就"不见了"。 */
+  try {
+    var active = SpreadsheetApp.getActiveSpreadsheet();
+    if (active) { props.setProperty(PROP_SHEET, active.getId()); return active; }
+  } catch (e) { /* 独立脚本会抛错，忽略 */ }
+
+  /* 3) 独立脚本又没有绑定时，才兜底新建 */
   var ss = SpreadsheetApp.create('汉语哼鸣采集数据');
   props.setProperty(PROP_SHEET, ss.getId());
   return ss;
