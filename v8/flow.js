@@ -22,8 +22,11 @@ const STAGE_W = 1600, STAGE_H = 900;
 const BEATS = (function () {
   const a = [];
   for (let i = 1; i <= 4; i++) a.push({ k: 'demo', i: i });
-  for (let i = 1; i <= 4; i++) a.push({ k: 'hum', i: i });
-  for (let i = 1; i <= 4; i++) a.push({ k: 'read', i: i });
+  /* 哼鸣 15 秒（2 次）与发音 15 秒（2 次）成一组，共循环 4 组：哼1→读1→哼2→读2→哼3→读3→哼4→读4 */
+  for (let i = 1; i <= 4; i++) {
+    a.push({ k: 'hum', i: i });
+    a.push({ k: 'read', i: i });
+  }
   return a;
 })();
 

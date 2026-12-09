@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.8';
+  const VERSION = 'v8.9';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
 
@@ -106,22 +106,21 @@
     { n: '06', key: 'demo4',    dur: 3,  sc: '已停用：第 4 次示范直接播音频',
       zh: '请听第四次示范音。', it: 'Ascolta il modello. Quarta volta.' },
 
-    { n: '07', key: 'hum1',     dur: 3,  sc: '每词第 5 段 · 哼鸣 1',
+    { n: '07', key: 'hum1',     dur: 3,  sc: '每词第 5 段 · 第 1 组 · 哼鸣',
       zh: '请进行第一次哼鸣。', it: 'Primo humming.' },
-    { n: '08', key: 'hum2',     dur: 3,  sc: '每词第 6 段 · 哼鸣 2',
-      zh: '请进行第二次哼鸣。', it: 'Secondo humming.' },
-    { n: '09', key: 'hum3',     dur: 3,  sc: '每词第 7 段 · 哼鸣 3',
-      zh: '请进行第三次哼鸣。', it: 'Terzo humming.' },
-    { n: '10', key: 'hum4',     dur: 3,  sc: '每词第 8 段 · 哼鸣 4',
-      zh: '请进行第四次哼鸣。', it: 'Quarto humming.' },
-
-    { n: '11', key: 'read1',    dur: 3,  sc: '每词第 9 段 · 发音 1',
+    { n: '08', key: 'read1',    dur: 3,  sc: '每词第 6 段 · 第 1 组 · 发音',
       zh: '请进行第一次发音。', it: 'Prima pronuncia.' },
-    { n: '12', key: 'read2',    dur: 3,  sc: '每词第 10 段 · 发音 2',
+    { n: '09', key: 'hum2',     dur: 3,  sc: '每词第 7 段 · 第 2 组 · 哼鸣',
+      zh: '请进行第二次哼鸣。', it: 'Secondo humming.' },
+    { n: '10', key: 'read2',    dur: 3,  sc: '每词第 8 段 · 第 2 组 · 发音',
       zh: '请进行第二次发音。', it: 'Seconda pronuncia.' },
-    { n: '13', key: 'read3',    dur: 3,  sc: '每词第 11 段 · 发音 3',
+    { n: '11', key: 'hum3',     dur: 3,  sc: '每词第 9 段 · 第 3 组 · 哼鸣',
+      zh: '请进行第三次哼鸣。', it: 'Terzo humming.' },
+    { n: '12', key: 'read3',    dur: 3,  sc: '每词第 10 段 · 第 3 组 · 发音',
       zh: '请进行第三次发音。', it: 'Terza pronuncia.' },
-    { n: '14', key: 'read4',    dur: 3,  sc: '每词第 12 段 · 发音 4',
+    { n: '13', key: 'hum4',     dur: 3,  sc: '每词第 11 段 · 第 4 组 · 哼鸣',
+      zh: '请进行第四次哼鸣。', it: 'Quarto humming.' },
+    { n: '14', key: 'read4',    dur: 3,  sc: '每词第 12 段 · 第 4 组 · 发音',
       zh: '请进行第四次发音。', it: 'Quarta pronuncia.' },
 
     { n: '15', key: 'wordend',  dur: 6,  sc: '本词结束页（每个词 1 次）',
@@ -194,12 +193,12 @@
       it: 'Solo ascolto: non parlare. Dopo il modello si passa al successivo.'
     },
     hintHum: {
-      zh: '用鼻子哼出这个词的声调旋律，只哼不出字。',
-      it: 'Produci la melodia del tono con il naso (a bocca chiusa), senza articolare la parola.'
+      zh: '用鼻子哼出这个词的声调旋律，只哼不出字。15 秒内连续哼 2 次。',
+      it: 'Produci la melodia del tono con il naso (a bocca chiusa), senza articolare la parola. Due volte in 15 secondi.'
     },
     hintRead: {
-      zh: '把这个词清楚地读出来。',
-      it: 'Pronuncia la parola in modo chiaro.'
+      zh: '把这个词清楚地读出来。15 秒内连续读 2 次。',
+      it: 'Pronuncia la parola in modo chiaro. Due volte in 15 secondi.'
     },
     phaseDemo: { zh: '第{n}次示范音', it: 'Modello n. {n}' },
     phaseHum: { zh: '第{n}次哼鸣', it: 'Humming n. {n}' },
