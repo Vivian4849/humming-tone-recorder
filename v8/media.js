@@ -10,9 +10,11 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.10';
+  const VERSION = 'v8.11';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
+  /* 视频上传入口（OneDrive / SharePoint 共享文件夹） */
+  const UPLOAD_URL = 'https://unipa-my.sharepoint.com/:f:/g/personal/xiangling_jiang01_unipa_it/IgDoh51fUDKxRKwC5xPlgGoeAcl3wWlDFLu89H4vN0lwpPU';
 
   /* 正式 16 词（拼音带声调；it 为意大利语释义） */
   const WORDS = [
@@ -135,9 +137,9 @@
       zh: '现在进行后测。请大家朗读屏幕上显示的词语，用手机自带的录音软件录音，录完之后按照屏幕上显示的文件名重命名，保存在手机里，然后点击屏幕下方的按钮。',
       it: 'Ora il post-test. Leggi le parole sullo schermo e registra con l\'app di registrazione del telefono; rinomina il file con il nome indicato, salvalo e poi premi il pulsante in basso.' },
 
-    { n: '18', key: 'final',    dur: 21, sc: '完成页 · 下载视频与打卡',
-      zh: '训练已经全部结束。请点击页面上的下载视频按钮，把录制好的视频按照页面显示的文件名重新命名，然后连同前测、后测的录音一起发送到老师的邮箱。全部完成之后，请点击页面下方的已完成打卡按钮。',
-      it: 'L\'allenamento è finito. Premi il pulsante per scaricare il video, rinomina il file con il nome indicato nella pagina, poi invialo insieme alle registrazioni del pre-test e del post-test all\'email dell\'insegnante. Quando hai finito, premi il pulsante di conferma presenza.' },
+    { n: '18', key: 'final',    dur: 29, sc: '完成页 · 下载视频 / 上传链接 / 备选发邮件 / 打卡',
+      zh: '请点击页面的「下载视频」按钮，将录制好的视频按照规定重命名，通过「打开上传页面」这个链接上传你们的视频素材。如果你们没有办法通过这个链接上传，请将视频文件发送到老师的邮箱，或者上传到 Google Drive 上之后，将下载链接跟其他的音频文件一起发送到老师的邮箱。然后点击「已完成打卡」按钮。',
+      it: 'Premi il pulsante «Scarica il video», rinomina il video come indicato e caricalo tramite il link «Apri la pagina di caricamento». Se non riesci a caricarlo tramite questo link, invia il file video all\'email dell\'insegnante; oppure caricalo su Google Drive e invia il link di condivisione, insieme agli altri file audio, all\'email dell\'insegnante. Infine premi il pulsante «Presenza confermata».' },
 
     { n: '19', key: 'end',      dur: 7,  sc: '完成页 · 结束语',
       zh: '本次训练到此全部结束，大家可以关闭系统。谢谢大家！',
@@ -185,8 +187,8 @@
       it: 'Leggi ad alta voce le parole, registra con il telefono e salva il file con il nome indicato.'
     },
     finalInst: {
-      zh: '训练已全部结束。请按顺序完成下面三步：① 下载视频 ② 重命名后连同前测、后测录音发到邮箱 ③ 点击「已完成打卡」。',
-      it: 'Allenamento terminato. Segui questi tre passi: ① scarica il video ② rinominalo e invialo con le registrazioni pre e post ③ premi «Presenza confermata».'
+      zh: '请点击页面的「下载视频」按钮，将录制好的视频按照规定重命名，通过「打开上传页面」这个链接上传你们的视频素材。如果你们没有办法通过这个链接上传，请将视频文件发送到老师的邮箱，或者上传到 Google Drive 上之后，将下载链接跟其他的音频文件一起发送到老师的邮箱。然后点击「已完成打卡」按钮。',
+      it: 'Premi il pulsante «Scarica il video», rinomina il video come indicato e caricalo tramite il link «Apri la pagina di caricamento». Se non riesci a caricarlo tramite questo link, invia il file video all\'email dell\'insegnante; oppure caricalo su Google Drive e invia il link di condivisione, insieme agli altri file audio, all\'email dell\'insegnante. Infine premi il pulsante «Presenza confermata».'
     },
     hintListen: {
       zh: '只听，不动口；示范音放完自动进入下一次。',
@@ -206,7 +208,7 @@
   };
 
   global.V8Media = {
-    VERSION, API, EMAIL, WORDS, TEST_WORDS, ORDERS, VO, VO_SEG, VO_LANGS, TEXT, VOICE_OF_SET, noTone,
+    VERSION, API, EMAIL, UPLOAD_URL, WORDS, TEST_WORDS, ORDERS, VO, VO_SEG, VO_LANGS, TEXT, VOICE_OF_SET, noTone,
     /* 取某条指导语在指定语言下的文件路径 */
     voFile(key, lang) {
       const v = VO[key];
