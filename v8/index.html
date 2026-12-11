@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>汉语声调哼鸣训练 v8 · Allenamento di humming sui toni</title>
-<link rel="stylesheet" href="stage.css?v=810">
+<link rel="stylesheet" href="stage.css?v=811">
 </head>
 <body>
 <div id="shell">
@@ -122,17 +122,26 @@
       <section id="s-final" class="screen">
         <div class="panel-card wide">
           <div class="kicker">第五步 · 完成 <span class="dim">Passo 5 · Fine</span></div>
-          <div id="finalInst" class="inst"></div>
-          <div class="final-grid">
+          <div id="finalInst" class="inst small"></div>
+          <div class="final-grid three">
             <div class="fcard">
               <div class="ftitle">① 下载并重命名视频 <em>Scarica e rinomina il video</em></div>
-              <div class="fdesc">系统已录好整段视频，点下面下载，再按显示的名字重命名。<em>Il video dell'intera sessione è pronto: scaricalo e rinominalo con il nome indicato.</em></div>
+              <div class="fdesc">按下面这个名字重命名。<em>Rinomina il file con questo nome.</em></div>
               <div class="fname" id="videoName">—</div>
               <button id="btnVideo" class="btn">下载视频<small>Scarica il video</small></button>
             </div>
+            <div class="fcard hl">
+              <div class="ftitle">② 上传视频素材 <em>Carica il video</em></div>
+              <div class="fdesc">点下面按钮打开上传页面；链接也可以直接复制。<em>Apri il link, oppure copialo.</em></div>
+              <div class="linkbox" id="uploadLink">—</div>
+              <div class="row">
+                <a id="btnUpload" class="btn primary" href="#" target="_blank" rel="noopener">打开上传页面<small>Apri il link di caricamento</small></a>
+                <button id="btnCopyLink" class="btn tiny">复制链接<small>Copia link</small></button>
+              </div>
+            </div>
             <div class="fcard">
-              <div class="ftitle">② 发送到邮箱 <em>Invia via email</em></div>
-              <div class="fdesc">把视频 + 前测录音 + 后测录音一起发到：<em>Invia il video e le registrazioni pre e post a:</em></div>
+              <div class="ftitle">③ 传不上去？发邮件 <em>Non riesci? Email</em></div>
+              <div class="fdesc">发视频到邮箱，或传 Google Drive 后把下载链接发来。<em>Invia il file, o il link di Drive.</em></div>
               <div class="mail" id="mailAddr">—</div>
               <div class="row">
                 <button id="btnCopyMail" class="btn tiny">复制邮箱<small>Copia email</small></button>
@@ -140,7 +149,7 @@
               </div>
             </div>
           </div>
-          <button id="btnCheckin" class="btn big success">③ 已完成打卡<small>Ho confermato la presenza</small></button>
+          <button id="btnCheckin" class="btn big success">④ 已完成打卡<small>Ho confermato la presenza</small></button>
           <div id="finalId" class="tiny"></div>
         </div>
       </section>
@@ -154,7 +163,7 @@
         <span id="recPill" class="rec-pill hidden"><span class="dot"></span>录像中 · Registrazione</span>
         <span id="apiPill" class="api-pill">后台检测中… / Verifica…</span>
         <button id="btnSkipBeat" class="mini hidden">跳过本段 / Salta questa fase</button>
-        <span class="ver" id="verTag">v8.9</span>
+        <span class="ver" id="verTag">v8.11</span>
       </span>
     </footer>
 
@@ -163,7 +172,7 @@
   <div id="rotate" class="rotate hidden">建议把设备横过来使用<br><small>Ruota il dispositivo in orizzontale</small></div>
 </div>
 
-<script src="media.js?v=810"></script>
-<script src="flow.js?v=810"></script>
+<script src="media.js?v=811"></script>
+<script src="flow.js?v=811"></script>
 </body>
 </html>
