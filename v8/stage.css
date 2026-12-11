@@ -208,3 +208,9 @@ h1{margin:0;font-size:44px;letter-spacing:1px}
 .rotate{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0c1220f2;color:#fff;font-size:26px;line-height:1.7;z-index:99}
 .rotate small{font-size:18px;color:#93a6c0}
 .hidden{display:none !important}
+
+/* ---------- 完成页：云端备份状态 ---------- */
+.upstat{font-size:13.5px;line-height:1.45;color:#5a6b84;background:#f3f6fb;border:1px solid #dfe7f3;border-radius:9px;padding:6px 9px;word-break:break-word}
+.upstat.ok{color:#1d7a3c;background:#edfaf1;border-color:#c6e9d1}
+.upstat.warn{color:#9a5b00;background:#fff6e5;border-color:#f2dcb0}
+.mini2{font-size:12.5px;color:#6a7b93;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;font-family:inherit;text-align:left}
