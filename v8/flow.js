@@ -404,6 +404,13 @@ function toFinal() {
   $('btnCopyMail').onclick = () => copy(mail);
   $('mailLink').href = 'mailto:' + encodeURIComponent(mail) + '?subject=' +
     encodeURIComponent('汉语声调哼鸣训练 ' + S.name + ' ' + M.setLabel(S.set));
+
+  /* 上传入口：单独一个按钮跳转，同时把链接原文摆出来供复制 */
+  const up = M.UPLOAD_URL || '';
+  txt($('uploadLink'), up);
+  $('btnUpload').href = up;
+  $('btnCopyLink').onclick = () => copy(up);
+  $('btnUpload').onclick = () => { log('upload_open'); };
   $('btnCheckin').onclick = onCheckin;
   txt($('finalId'), '会话 ID / ID sessione: ' + S.sid);
   log('step_final');
