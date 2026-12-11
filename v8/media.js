@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.12';
+  const VERSION = 'v8.13';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
   /* 视频上传入口（OneDrive / SharePoint 共享文件夹） */
