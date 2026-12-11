@@ -389,9 +389,13 @@ function toTrainEnd() {
 /* ================= 完成页 ================= */
 function toFinal() {
   show('s-final');
+  stopVideo();   /* 训练结束即停录：否则完成页停留期间分片会继续增长，备份进度永远收敛不了 */
   setBi($('finalInst'), M.TEXT.finalInst);
   const vn = M.fileName(S.name, S.group, S.set, 'video') + '.webm';
   txt($('videoName'), vn);
+  $('btnParts').onclick = () => vupDownloadParts();
+  $('btnResync').onclick = () => vupVerify();
+  setTimeout(() => { vupFlush(true); vupRender(); }, 500);
   $('btnVideo').onclick = () => {
     stopVideo();
     setTimeout(() => {
@@ -433,6 +437,190 @@ function onCheckin() {
   stopVideo();
 }
 
+/* ================= 视频云端备份（分片自动上传） ================= */
+/* 背景：整段视频 720p 约 60~110 MB，海外学生一次性下载极易中断。
+ * 做法：录制时每 30 秒（6 个 5 秒 chunk）打包成一片，串行 POST 到后端、存进老师的 Google Drive。
+ * 单片 3~4 MB，失败自动重试 4 次；完成页可核对云端实存片数并补传缺片。 */
+const UP_CHUNKS = 6;          /* 每片几个 5 秒 chunk（= 30 秒） */
+const UP_RETRY = 4;           /* 单片最多重试次数 */
+const VUP = {
+  api: '', folder: '', base: '',
+  buf: [], queue: [], next: 1, total: 0,
+  sent: {}, fail: [], busy: false, bytes: 0, chunkCount: 0, marks: []
+};
+const pad3 = (n) => ('000' + n).slice(-3);
+
+function vupInit() {
+  VUP.api = S.api || '';
+  VUP.base = M.fileName(S.name, S.group, S.set, 'video');
+  VUP.folder = VUP.base + '_' + (S.date || new Date().toISOString().slice(0, 10));
+  VUP.buf = []; VUP.queue = []; VUP.next = 1; VUP.total = 0;
+  VUP.sent = {}; VUP.fail = []; VUP.busy = false; VUP.bytes = 0;
+  VUP.chunkCount = 0; VUP.marks = [];
+  if (S.debug) window.__V8 = { S: S, VUP: VUP, vupTotal: vupTotal };   /* 调试钩子：只在 ?debug=1 时暴露 */
+}
+
+function onVideoData(e) {
+  if (!e.data || !e.data.size) return;
+  S.chunks.push(e.data);
+  VUP.buf.push(e.data);
+  if (VUP.buf.length >= UP_CHUNKS) vupFlush(false);
+  else if (S.vrec && S.vrec.state === 'inactive') vupFlush(true);   /* 停录后的最后一小片 */
+}
+
+function vupFlush(force) {
+  if (!VUP.buf.length) return;
+  if (!force && VUP.buf.length < UP_CHUNKS) return;
+  const idx = VUP.next++;
+  const blob = new Blob(VUP.buf, { type: 'video/webm' });
+  /* 记下这一片对应 S.chunks 的区间：以后补传/分卷下载都按它取，绝不靠"每片 6 个"去推算 */
+  VUP.marks.push({ i: idx, from: VUP.chunkCount, to: VUP.chunkCount + VUP.buf.length });
+  VUP.chunkCount += VUP.buf.length;
+  VUP.buf = [];
+  VUP.total = Math.max(VUP.total, idx);
+  VUP.queue.push({ i: idx, blob: blob, try: 0 });
+  vupPump();
+  vupRender();
+}
+
+function blobB64(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => { const s = String(fr.result || ''); res(s.slice(s.indexOf(',') + 1)); };
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+function vupSend(job) {
+  return blobB64(job.blob).then((b64) => fetch(VUP.api, {
+    method: 'POST', mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'upload', folder: VUP.folder, mime: 'video/webm',
+      name: VUP.base + '_part' + pad3(job.i) + '.webm',
+      data: b64, size: job.blob.size
+    })
+  })).then(() => true).catch(() => false);
+}
+
+function vupPump() {
+  if (VUP.busy || !VUP.api) { vupRender(); return; }
+  const job = VUP.queue[0];
+  if (!job) { vupRender(); return; }
+  VUP.busy = true;
+  vupSend(job).then((ok) => {
+    VUP.busy = false;
+    if (ok) {
+      VUP.sent[job.i] = job.blob.size;
+      VUP.bytes += job.blob.size;
+      VUP.queue.shift();
+      vupRender();
+      vupPump();
+    } else {
+      job.try += 1;
+      if (job.try >= UP_RETRY) {
+        VUP.fail.push(job.i);
+        VUP.queue.shift();
+        vupRender();
+        vupPump();
+      } else {
+        vupRender();
+        setTimeout(vupPump, 900 * job.try);
+      }
+    }
+  });
+}
+
+function vupTotal() { return Math.max(VUP.total, Math.ceil(S.chunks.length / UP_CHUNKS)); }
+
+function vupRender() {
+  const el = $('vUpStat');
+  if (!el) return;
+  if (!VUP.api) { el.textContent = ''; el.className = 'upstat warn'; return; }
+  const total = vupTotal(), done = Object.keys(VUP.sent).length;
+  if (!total) { el.textContent = '云端备份：等待录制…'; el.className = 'upstat'; return; }
+  if (done >= total) {
+    el.textContent = '✓ 已自动备份到老师云端 ' + done + '/' + total + ' 片（' + (VUP.bytes / 1048576).toFixed(1) + ' MB）';
+    el.className = 'upstat ok';
+    return;
+  }
+  if (VUP.fail.length) {
+    el.textContent = '⚠ 云端已存 ' + done + '/' + total + ' 片，' + VUP.fail.length + ' 片失败 · 点下方「检查云端备份」补传';
+    el.className = 'upstat warn';
+    return;
+  }
+  el.textContent = '⏳ 云端备份中 ' + done + '/' + total + ' 片 · 请保持本页打开…';
+  el.className = 'upstat';
+}
+
+function jsonpVfiles(folder) {
+  return new Promise((resolve) => {
+    const cb = 'vf_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
+    const sc = document.createElement('script');
+    let done = false;
+    const fin = (d) => {
+      if (done) return; done = true; clearTimeout(tm);
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      sc.remove(); resolve(d);
+    };
+    const tm = setTimeout(() => fin(null), 25000);
+    window[cb] = (d) => fin(d || null);
+    sc.onerror = () => fin(null);
+    sc.src = VUP.api + '?action=vfiles&folder=' + encodeURIComponent(folder) + '&callback=' + cb + '&_=' + Date.now();
+    document.body.appendChild(sc);
+  });
+}
+
+function vupVerify() {
+  if (!VUP.api) { toast('未配置后台 / Nessun backend'); return Promise.resolve(false); }
+  const total = vupTotal();
+  if (!total) { toast('还没有视频 / Nessun video'); return Promise.resolve(false); }
+  toast('正在核对云端… / Verifica…');
+  return jsonpVfiles(VUP.folder).then((d) => {
+    if (!d || !d.ok) { toast('查不到云端备份，请稍后再试 / Riprova'); return false; }
+    const have = {};
+    (d.parts || []).forEach((n) => { have[n] = 1; });
+    VUP.sent = {};
+    (d.parts || []).forEach((n) => { VUP.sent[n] = 1; });
+    VUP.bytes = Number(d.bytes) || 0;   /* 以云端实际占用为准，避免补传后重复累加 */
+    VUP.total = total;
+    VUP.fail = [];
+    const miss = [];
+    for (let i = 1; i <= total; i++) if (!have[i]) miss.push(i);
+    if (!miss.length) { vupRender(); toast('云端备份完整 / Backup completo'); return true; }
+    let pushed = 0;
+    miss.forEach((i) => {
+      const mk = VUP.marks.find((m) => m.i === i);
+      const seg = mk ? S.chunks.slice(mk.from, mk.to) : S.chunks.slice((i - 1) * UP_CHUNKS, i * UP_CHUNKS);
+      if (!seg.length) return;
+      VUP.queue.push({ i: i, blob: new Blob(seg, { type: 'video/webm' }), try: 0 });
+      pushed++;
+    });
+    VUP.fail = miss.slice();
+    vupRender();
+    vupPump();
+    toast('正在补传 ' + pushed + ' 片 / Reinvio ' + pushed);
+    return false;
+  });
+}
+
+function vupDownloadParts() {
+  stopVideo();
+  setTimeout(() => {
+    const n = VUP.marks.length || Math.ceil(S.chunks.length / UP_CHUNKS);
+    if (!n) { toast('还没有可下载的视频 / Nessun video'); return; }
+    const base = M.fileName(S.name, S.group, S.set, 'video');
+    toast('共 ' + n + ' 卷，正在逐个下载 / ' + n + ' parti');
+    for (let i = 0; i < n; i++) {
+      const mk = VUP.marks.find((m) => m.i === i + 1);
+      const seg = mk ? S.chunks.slice(mk.from, mk.to) : S.chunks.slice(i * UP_CHUNKS, (i + 1) * UP_CHUNKS);
+      if (!seg.length) continue;
+      setTimeout(() => download(new Blob(seg, { type: 'video/webm' }), base + '_part' + pad3(i + 1) + '.webm'), i * 1500);
+    }
+  }, 500);
+}
+
 /* ================= 媒体（录像） ================= */
 function pickVideoMime() {
   const list = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'];
@@ -440,21 +628,27 @@ function pickVideoMime() {
   return '';
 }
 async function startMedia() {
+  vupInit();
+  const LOWQ = String(Q.get('q') || '').toLowerCase() === 'low';   /* ?q=low：480p/550k 省流量 */
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
-    video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 } }
+    video: LOWQ
+      ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }
+      : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 } }
   });
   S.stream = stream;
   const mime = pickVideoMime();
   S.vrec = new MediaRecorder(stream, mime
-    ? { mimeType: mime, videoBitsPerSecond: 1500000, audioBitsPerSecond: 128000 }
-    : { videoBitsPerSecond: 1500000 });
-  S.vrec.ondataavailable = (e) => { if (e.data && e.data.size) S.chunks.push(e.data); };
+    ? { mimeType: mime, videoBitsPerSecond: LOWQ ? 550000 : 900000, audioBitsPerSecond: 128000 }
+    : { videoBitsPerSecond: LOWQ ? 550000 : 900000 });
+  S.vrec.ondataavailable = onVideoData;
   S.vrec.start(5000);
   $('recPill').classList.remove('hidden');
 }
 function stopVideo() {
   if (S.vrec && S.vrec.state !== 'inactive') { try { S.vrec.stop(); } catch (e) {} }
+  const rp = $('recPill'); if (rp) rp.classList.add('hidden');   /* 停录后收掉"录像中"指示 */
+  setTimeout(() => vupFlush(true), 800);
 }
 
 /* ================= 日志 / 后端 ================= */
