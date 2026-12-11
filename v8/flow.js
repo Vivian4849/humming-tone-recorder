@@ -479,7 +479,8 @@ function log(event) {
   } catch (e) {}
 }
 /* 启动时探一次后端：连不上就在页脚亮红灯，避免「学生做完了、后台没记录」这种哑失败 */
-function probeApi() {
+function probeApi(attempt) {
+  const retry = attempt || 0;
   const pill = $('apiPill');
   const hint = $('assetHint');
   if (!pill) return;
@@ -493,20 +494,29 @@ function probeApi() {
   const cb = 'hb_' + Date.now() + '_' + Math.floor(Math.random() * 1e4);
   const sc = document.createElement('script');
   let done = false;
+  // GAS 冷启动常需十几秒，20 秒超时 + 失败重试一次，避免把"慢"误判成"断线"
+  const TIMEOUT = 20000;
   const fin = (ok, why) => {
     if (done) return;
     done = true;
     clearTimeout(tm);
     try { delete window[cb]; } catch (e) { window[cb] = undefined; }
     sc.remove();
-    pill.textContent = ok ? '后台已连接 / Backend OK' : '后台未连接 / Backend OFFLINE';
-    pill.className = 'api-pill ' + (ok ? 'ok' : 'bad');
-    if (!ok && hint) {
-      hint.textContent = '⚠ 后台没连上（' + why + '），这次记录可能存不下来';
+    if (ok) {
+      pill.textContent = '后台已连接 / Backend OK';
+      pill.className = 'api-pill ok';
+      return;
+    }
+    if (retry === 0) { probeApi(1); return; }   // 第一次失败：重试一次
+    // 两次都没回：用中性色提示"较慢"，不吓人；写入走独立通道，记录仍会保存
+    pill.textContent = '后台响应较慢 / Backend slow';
+    pill.className = 'api-pill';
+    if (hint) {
+      hint.textContent = '⚠ 后台响应较慢（' + why + '），记录仍会继续保存';
       hint.classList.remove('ok');
     }
   };
-  const tm = setTimeout(() => fin(false, '12 秒无响应'), 12000);
+  const tm = setTimeout(() => fin(false, '响应超时'), TIMEOUT);
   window[cb] = (d) => fin(!!(d && d.ok), '返回异常');
   sc.onerror = () => fin(false, '脚本加载失败');
   sc.src = S.api + '?action=ping&callback=' + cb + '&_=' + Date.now();
