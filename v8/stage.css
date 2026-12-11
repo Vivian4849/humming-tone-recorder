@@ -157,6 +157,26 @@ h1{margin:0;font-size:44px;letter-spacing:1px}
 
 /* ---------- 最后页 ---------- */
 .final-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+/* 完成页三卡：下载 / 上传 / 备选邮箱 */
+.final-grid.three{grid-template-columns:1.02fr 1.42fr 1fr;gap:14px;align-items:stretch}
+.final-grid.three .fcard{padding:14px 16px;gap:7px}
+.final-grid.three .ftitle{font-size:20px}
+.final-grid.three .ftitle em{font-size:13.5px}
+.final-grid.three .fdesc{font-size:15px}
+.final-grid.three .fdesc em{font-size:13.5px}
+.final-grid.three .fname{font-size:15.5px}
+.final-grid.three .mail{font-size:19px}
+.fcard.hl{background:#f2f7ff;border-color:#cfdffa}
+#s-final .inst.small{font-size:21px;line-height:1.45}
+#s-final .inst.small .it{font-size:16px}
+.linkbox{
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.4;
+  word-break:break-all;background:#fff;border:1px solid #cfdffa;border-radius:10px;
+  padding:8px 10px;color:#22406e;user-select:all;cursor:text;
+}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.btn.primary small{color:rgba(255,255,255,.82)}
 .fcard{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:#fbfdff;display:flex;flex-direction:column;gap:8px}
 .ftitle{font-size:22px;font-weight:700}
 .ftitle em{display:block;font-size:15px;font-weight:500;color:var(--muted);margin-top:2px}
