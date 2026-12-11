@@ -537,7 +537,7 @@ function vupTotal() { return Math.max(VUP.total, Math.ceil(S.chunks.length / UP_
 function vupRender() {
   const el = $('vUpStat');
   if (!el) return;
-  if (!VUP.api) { el.textContent = ''; el.className = 'upstat warn'; return; }
+  if (!VUP.api) { el.textContent = '未连接后台 · 不上传云端 / Nessun backend'; el.className = 'upstat warn'; return; }
   const total = vupTotal(), done = Object.keys(VUP.sent).length;
   if (!total) { el.textContent = '云端备份：等待录制…'; el.className = 'upstat'; return; }
   if (done >= total) {
