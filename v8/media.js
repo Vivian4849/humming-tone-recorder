@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 'v8.14';
+  const VERSION = 'v8.15';
   const API = 'https://script.google.com/macros/s/AKfycbxRrGt0e6YyAai9TDsG-1DsHIPUHJnI6QspaMqutNNe845663nyjB1dTiTNkf_yGxwL-w/exec';
   const EMAIL = 'xiangling.jiang01@unipa.it';
   /* 视频上传入口（OneDrive / SharePoint 共享文件夹） */
@@ -138,8 +138,8 @@
       it: 'Ora il post-test. Leggi le parole sullo schermo e registra con l\'app di registrazione del telefono; rinomina il file con il nome indicato, salvalo e poi premi il pulsante in basso.' },
 
     { n: '18', key: 'final',    dur: 34, sc: '完成页 · 下载视频 / 上传链接 / 备选发邮件 / 打卡',
-      zh: '请点击页面的「下载视频」按钮，将录制好的视频按照规定重命名，通过这个链接上传你们所有的音频和视频文件。如果你们没有办法通过这个链接上传，请将文件发送到老师的邮箱，或者上传到 Google Drive 上之后，将下载链接跟其他的音频文件一起发送到老师的邮箱。然后点击「已完成打卡」按钮。',
-      it: 'Premi il pulsante «Scarica il video» e rinomina il video registrato come indicato. Poi carica tramite questo link tutti i tuoi file audio e video. Se non riesci a caricare tramite il link, invia i file all\'email dell\'insegnante; oppure caricali su Google Drive e invia il link di condivisione, insieme agli altri file audio, all\'email dell\'insegnante. Infine premi il pulsante «Presenza confermata».' },
+      zh: '请点击页面的「下载视频」按钮，将录制好的视频按照规定重命名，通过这个链接上传你们所有的音频和视频文件。如果你们没有办法通过这个链接上传，请把视频文件上传到 Google Drive 上之后，将下载链接跟其他的音频文件一起发送到老师的邮箱。然后点击「已完成打卡」按钮。',
+      it: 'Premi il pulsante «Scarica il video» e rinomina il video registrato come indicato. Poi carica tramite questo link tutti i tuoi file audio e video. Se non riesci a caricare tramite il link, carica i file video su Google Drive e invia il link di condivisione, insieme agli altri file audio, all\'email dell\'insegnante. Infine premi il pulsante «Presenza confermata».' },
 
     { n: '19', key: 'end',      dur: 7,  sc: '完成页 · 结束语',
       zh: '本次训练到此全部结束，大家可以关闭系统。谢谢大家！',
@@ -187,8 +187,8 @@
       it: 'Leggi ad alta voce le parole, registra con il telefono e salva il file con il nome indicato.'
     },
     finalInst: {
-      zh: '请点击页面的「下载视频」按钮，将录制好的视频按照规定重命名，通过这个链接上传你们所有的音频和视频文件。如果你们没有办法通过这个链接上传，请将文件发送到老师的邮箱，或者上传到 Google Drive 上之后，将下载链接跟其他的音频文件一起发送到老师的邮箱。然后点击「已完成打卡」按钮。',
-      it: 'Premi il pulsante «Scarica il video» e rinomina il video registrato come indicato. Poi carica tramite questo link tutti i tuoi file audio e video. Se non riesci a caricare tramite il link, invia i file all\'email dell\'insegnante; oppure caricali su Google Drive e invia il link di condivisione, insieme agli altri file audio, all\'email dell\'insegnante. Infine premi il pulsante «Presenza confermata».'
+      zh: '请点击页面的「下载视频」按钮，将录制好的视频按照规定重命名，<span class="hl-red">通过这个链接上传你们所有的音频和视频文件。</span>如果你们没有办法通过这个链接上传，请把视频文件上传到 Google Drive 上之后，将下载链接跟其他的音频文件一起发送到老师的邮箱。然后点击「已完成打卡」按钮。',
+      it: 'Premi il pulsante «Scarica il video» e rinomina il video registrato come indicato. <span class="hl-red">Poi carica tramite questo link tutti i tuoi file audio e video.</span> Se non riesci a caricare tramite il link, carica i file video su Google Drive e invia il link di condivisione, insieme agli altri file audio, all\'email dell\'insegnante. Infine premi il pulsante «Presenza confermata».'
     },
     hintListen: {
       zh: '只听，不动口；示范音放完自动进入下一次。',
