@@ -169,6 +169,8 @@ h1{margin:0;font-size:44px;letter-spacing:1px}
 .fcard.hl{background:#f2f7ff;border-color:#cfdffa}
 #s-final .inst.small{font-size:21px;line-height:1.45}
 #s-final .inst.small .it{font-size:16px}
+/* v8.15：完成页引导语里的重点句（上传链接） */
+.hl-red{color:#c62828;font-weight:800;background:#fff1f0;border-radius:3px;padding:0 3px}
 .linkbox{
   font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.4;
   word-break:break-all;background:#fff;border:1px solid #cfdffa;border-radius:10px;
